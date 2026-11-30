@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>好みテスト</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --page:#FFFFFF; --ink:#1E2124; --sub:#5F646B; --rule:#E3E3DE; --sel:#3D5A80; }
+  @media (prefers-color-scheme: dark) { :root { --page:#16181B; --ink:#ECEDEE; --sub:#A3A8AE; --rule:#2E3237; --sel:#9DB4D3; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink);
+         font-family:"Zen Kaku Gothic New", sans-serif; line-height:1.8; }
+  main { max-width:960px; margin:0 auto; padding:48px 16px 96px; }
+  header { padding-bottom:24px; }
+  header h1 { font-size:28px; margin:0 0 8px; font-weight:700; }
+  header p { color:var(--sub); margin:0; max-width:36em; }
+  .axis { border-top:1px solid var(--rule); padding:40px 0; }
+  .axis h2 { font-size:20px; margin:0; }
+  .q { color:var(--sub); margin:4px 0 20px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  figure { margin:0; display:flex; flex-direction:column; }
+  figcaption { font-weight:700; color:var(--sub); margin-bottom:6px; }
+  fieldset { border:0; padding:0; margin:20px 0 0; display:flex; flex-wrap:wrap; gap:8px; }
+  fieldset label { cursor:pointer; }
+  fieldset input { position:absolute; opacity:0; }
+  fieldset span { display:inline-block; padding:6px 14px; border:1px solid var(--rule); border-radius:4px; }
+  fieldset input:checked + span { border-color:var(--sel); color:var(--sel); font-weight:700; }
+  fieldset input:focus-visible + span { outline:2px solid var(--sel); outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .result { border-top:1px solid var(--rule); padding-top:40px; }
+  .result pre { background:color-mix(in srgb, var(--ink) 6%, transparent); padding:16px; border-radius:4px; overflow:auto; }
+  .result button { font:inherit; padding:8px 18px; border-radius:4px; border:1px solid var(--sel);
+                   background:var(--sel); color:var(--page); cursor:pointer; }
+  /* 見本 */
+  .spec { position:relative; background:var(--bg); background-image:none; color:var(--fg); font-family:var(--font);
+          padding:var(--pad); border:1px solid var(--line); border-radius:var(--radius);
+          box-shadow:var(--shadow); flex:1; }
+  .spec::before { content:""; position:absolute; inset:0; border-radius:inherit; background:var(--deco); pointer-events:none; }
+  .spec > * { position:relative; }
+  .spec h3 { font-size:var(--title); font-weight:var(--title-w); line-height:1.35; margin:0 0 var(--gap); }
+  .spec p { font-size:var(--body); margin:0 0 var(--gap); line-height:1.8; }
+  .spec ul { font-size:var(--body); margin:0 0 var(--gap); padding-left:1.2em; line-height:1.6; }
+  .spec button { font:inherit; font-size:var(--body); font-weight:700; padding:.6em 1.3em; cursor:pointer;
+                 background:var(--accent); color:var(--bg); border:0; border-radius:var(--btn-radius); }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:2px 10px; margin-bottom:10px;
+           background:var(--accent); color:var(--bg); border-radius:var(--btn-radius); }
+  .motion button { transition:transform .25s cubic-bezier(.3,1.6,.5,1), box-shadow .25s; }
+  .motion:hover button { transform:translateY(-3px) scale(1.04); box-shadow:0 6px 0 rgba(0,0,0,.18); }
+  .motion h3 { transition:letter-spacing .4s; }
+  .motion:hover h3 { letter-spacing:.04em; }
+  @media (prefers-reduced-motion: reduce) { .motion * { transition:none !important; } }
+  @media (max-width:640px) { .pair { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>好みテスト: 独立系書店のオンラインストア</h1>
+    <p>各行の A と B を見比べて、直感で近い方を選んでください。正解はありません。迷ったら「どちらでもない」で大丈夫です。</p>
+  </header>
+  
+<section class="axis" data-axis="density">
+  <h2>密度</h2>
+  <p class="q">情報の量と余白、どちらが落ち着きますか</p>
+  <div class="pair">
+    <figure><figcaption>A</figcaption><div class="spec" style='--bg:#F6F6F3;--fg:#26282B;--muted:#6B6F75;--accent:#3D5A80;--line:#D8D8D2;--radius:6px;--btn-radius:6px;--pad:44px;--gap:20px;--title:22px;--title-w:600;--body:16px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><button type="button">一覧を見る</button></div></figure>
+    <figure><figcaption>B</figcaption><div class="spec" style='--bg:#F6F6F3;--fg:#26282B;--muted:#6B6F75;--accent:#3D5A80;--line:#D8D8D2;--radius:6px;--btn-radius:6px;--pad:14px;--gap:6px;--title:17px;--title-w:600;--body:13px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li><li>お知らせ</li><li>設定の見直し</li></ul><button type="button">一覧を見る</button></div></figure>
+  </div>
+  <fieldset><legend class="sr">密度の回答</legend><label><input type="radio" name="density" value="1"><span>はっきりA</span></label><label><input type="radio" name="density" value="2"><span>A寄り</span></label><label><input type="radio" name="density" value="3" checked><span>どちらでもない</span></label><label><input type="radio" name="density" value="4"><span>B寄り</span></label><label><input type="radio" name="density" value="5"><span>はっきりB</span></label></fieldset>
+</section>
+<section class="axis" data-axis="temperature">
+  <h2>温度</h2>
+  <p class="q">理知的な冷たさと、人肌の温かさ、どちらが近いですか</p>
+  <div class="pair">
+    <figure><figcaption>A</figcaption><div class="spec" style='--bg:#F2F5F8;--fg:#17212B;--muted:#6B6F75;--accent:#2F6690;--line:#CDD6DF;--radius:6px;--btn-radius:6px;--pad:24px;--gap:12px;--title:22px;--title-w:600;--body:15px;--font:"IBM Plex Sans JP", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">一覧を見る</button></div></figure>
+    <figure><figcaption>B</figcaption><div class="spec" style='--bg:#FAF3E8;--fg:#3A2B1F;--muted:#6B6F75;--accent:#A8641E;--line:#E4D5BF;--radius:6px;--btn-radius:6px;--pad:24px;--gap:12px;--title:22px;--title-w:600;--body:15px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">一覧を見る</button></div></figure>
+  </div>
+  <fieldset><legend class="sr">温度の回答</legend><label><input type="radio" name="temperature" value="1"><span>はっきりA</span></label><label><input type="radio" name="temperature" value="2"><span>A寄り</span></label><label><input type="radio" name="temperature" value="3" checked><span>どちらでもない</span></label><label><input type="radio" name="temperature" value="4"><span>B寄り</span></label><label><input type="radio" name="temperature" value="5"><span>はっきりB</span></label></fieldset>
+</section>
+<section class="axis" data-axis="contrast">
+  <h2>コントラスト</h2>
+  <p class="q">穏やかな差と、はっきりした差、どちらが好きですか</p>
+  <div class="pair">
+    <figure><figcaption>A</figcaption><div class="spec" style='--bg:#F6F6F3;--fg:#4A4E55;--muted:#6B6F75;--accent:#7E8FA6;--line:#D8D8D2;--radius:6px;--btn-radius:6px;--pad:24px;--gap:12px;--title:19px;--title-w:500;--body:15px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">一覧を見る</button></div></figure>
+    <figure><figcaption>B</figcaption><div class="spec" style='--bg:#FFFFFF;--fg:#000000;--muted:#6B6F75;--accent:#000000;--line:#D8D8D2;--radius:6px;--btn-radius:6px;--pad:24px;--gap:12px;--title:34px;--title-w:900;--body:15px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">一覧を見る</button></div></figure>
+  </div>
+  <fieldset><legend class="sr">コントラストの回答</legend><label><input type="radio" name="contrast" value="1"><span>はっきりA</span></label><label><input type="radio" name="contrast" value="2"><span>A寄り</span></label><label><input type="radio" name="contrast" value="3" checked><span>どちらでもない</span></label><label><input type="radio" name="contrast" value="4"><span>B寄り</span></label><label><input type="radio" name="contrast" value="5"><span>はっきりB</span></label></fieldset>
+</section>
+<section class="axis" data-axis="geometry">
+  <h2>形状</h2>
+  <p class="q">直線的なものと、丸みのあるもの、どちらが近いですか</p>
+  <div class="pair">
+    <figure><figcaption>A</figcaption><div class="spec" style='--bg:#F6F6F3;--fg:#26282B;--muted:#6B6F75;--accent:#3D5A80;--line:#D8D8D2;--radius:0px;--btn-radius:0px;--pad:24px;--gap:12px;--title:22px;--title-w:600;--body:15px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">一覧を見る</button></div></figure>
+    <figure><figcaption>B</figcaption><div class="spec" style='--bg:#F6F6F3;--fg:#26282B;--muted:#6B6F75;--accent:#3D5A80;--line:#D8D8D2;--radius:22px;--btn-radius:999px;--pad:24px;--gap:12px;--title:22px;--title-w:600;--body:15px;--font:"Zen Maru Gothic", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">一覧を見る</button></div></figure>
+  </div>
+  <fieldset><legend class="sr">形状の回答</legend><label><input type="radio" name="geometry" value="1"><span>はっきりA</span></label><label><input type="radio" name="geometry" value="2"><span>A寄り</span></label><label><input type="radio" name="geometry" value="3" checked><span>どちらでもない</span></label><label><input type="radio" name="geometry" value="4"><span>B寄り</span></label><label><input type="radio" name="geometry" value="5"><span>はっきりB</span></label></fieldset>
+</section>
+<section class="axis" data-axis="ornament">
+  <h2>装飾</h2>
+  <p class="q">構造だけのものと、グラフィカルなもの、どちらが好きですか</p>
+  <div class="pair">
+    <figure><figcaption>A</figcaption><div class="spec" style='--bg:#F6F6F3;--fg:#26282B;--muted:#6B6F75;--accent:#3D5A80;--line:#D8D8D2;--radius:6px;--btn-radius:6px;--pad:24px;--gap:12px;--title:22px;--title-w:600;--body:15px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">一覧を見る</button></div></figure>
+    <figure><figcaption>B</figcaption><div class="spec" style='--bg:#F6F6F3;--fg:#26282B;--muted:#6B6F75;--accent:#3D5A80;--line:#D8D8D2;--radius:6px;--btn-radius:6px;--pad:24px;--gap:12px;--title:22px;--title-w:600;--body:15px;--font:"Zen Kaku Gothic New", sans-serif;--deco:radial-gradient(circle at 1px 1px, rgba(61,90,128,.22) 1px, transparent 0) 0 0/12px 12px;--shadow:6px 6px 0 #3D5A80'><span class="badge">新着</span><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">一覧を見る</button></div></figure>
+  </div>
+  <fieldset><legend class="sr">装飾の回答</legend><label><input type="radio" name="ornament" value="1"><span>はっきりA</span></label><label><input type="radio" name="ornament" value="2"><span>A寄り</span></label><label><input type="radio" name="ornament" value="3" checked><span>どちらでもない</span></label><label><input type="radio" name="ornament" value="4"><span>B寄り</span></label><label><input type="radio" name="ornament" value="5"><span>はっきりB</span></label></fieldset>
+</section>
+<section class="axis" data-axis="motion">
+  <h2>動き</h2>
+  <p class="q">マウスを乗せてみてください。静かなものと、反応するもの、どちらが好みですか</p>
+  <div class="pair">
+    <figure><figcaption>A</figcaption><div class="spec" style='--bg:#F6F6F3;--fg:#26282B;--muted:#6B6F75;--accent:#3D5A80;--line:#D8D8D2;--radius:6px;--btn-radius:6px;--pad:24px;--gap:12px;--title:22px;--title-w:600;--body:15px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">一覧を見る</button></div></figure>
+    <figure><figcaption>B</figcaption><div class="spec motion" style='--bg:#F6F6F3;--fg:#26282B;--muted:#6B6F75;--accent:#3D5A80;--line:#D8D8D2;--radius:6px;--btn-radius:6px;--pad:24px;--gap:12px;--title:22px;--title-w:600;--body:15px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>今月のまとめ</h3><p>独立系書店のオンラインストアの今月の動きを一覧にしました。気になる項目から確認できます。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">一覧を見る</button></div></figure>
+  </div>
+  <fieldset><legend class="sr">動きの回答</legend><label><input type="radio" name="motion" value="1"><span>はっきりA</span></label><label><input type="radio" name="motion" value="2"><span>A寄り</span></label><label><input type="radio" name="motion" value="3" checked><span>どちらでもない</span></label><label><input type="radio" name="motion" value="4"><span>B寄り</span></label><label><input type="radio" name="motion" value="5"><span>はっきりB</span></label></fieldset>
+</section>
+<section class="axis" data-axis="voice">
+  <h2>声</h2>
+  <p class="q">言葉づかいは、どちらが近いですか</p>
+  <div class="pair">
+    <figure><figcaption>A</figcaption><div class="spec" style='--bg:#F6F6F3;--fg:#26282B;--muted:#6B6F75;--accent:#3D5A80;--line:#D8D8D2;--radius:6px;--btn-radius:6px;--pad:24px;--gap:12px;--title:22px;--title-w:600;--body:15px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>ご案内</h3><p>独立系書店のオンラインストアの最新情報をお届けします。内容をご確認のうえ、お手続きください。</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">内容を確認する</button></div></figure>
+    <figure><figcaption>B</figcaption><div class="spec" style='--bg:#F6F6F3;--fg:#26282B;--muted:#6B6F75;--accent:#3D5A80;--line:#D8D8D2;--radius:6px;--btn-radius:6px;--pad:24px;--gap:12px;--title:22px;--title-w:600;--body:15px;--font:"Zen Kaku Gothic New", sans-serif;--deco:none;--shadow:none'><h3>今月どうだった?</h3><p>独立系書店のオンラインストアの今月の動き、ざっくりまとめておきました。気になるところから見てみてください!</p><ul><li>先月との比較</li><li>よく使われた項目</li><li>これからの予定</li></ul><button type="button">見てみる</button></div></figure>
+  </div>
+  <fieldset><legend class="sr">声の回答</legend><label><input type="radio" name="voice" value="1"><span>はっきりA</span></label><label><input type="radio" name="voice" value="2"><span>A寄り</span></label><label><input type="radio" name="voice" value="3" checked><span>どちらでもない</span></label><label><input type="radio" name="voice" value="4"><span>B寄り</span></label><label><input type="radio" name="voice" value="5"><span>はっきりB</span></label></fieldset>
+</section>
+  <section class="result">
+    <h2>回答</h2>
+    <p class="q">この内容をそのまま伝えるか、コピーしてプロファイルに貼り付けてください。</p>
+    <pre id="out"></pre>
+    <button type="button" id="copy">回答をコピーする</button>
+  </section>
+</main>
+<script>
+  const out = document.getElementById('out');
+  function render() {
+    const lines = ['axes:'];
+    document.querySelectorAll('.axis').forEach(s => {
+      const v = s.querySelector('input:checked');
+      lines.push('  ' + s.dataset.axis + ': ' + (v ? v.value : 3));
+    });
+    out.textContent = lines.join('\n');
+  }
+  document.addEventListener('change', render);
+  document.getElementById('copy').addEventListener('click', async e => {
+    try { await navigator.clipboard.writeText(out.textContent); e.target.textContent = 'コピーしました'; }
+    catch { e.target.textContent = 'コピーできませんでした。上の文字を選択してください'; }
+  });
+  render();
+</script>
+</body>
+</html>

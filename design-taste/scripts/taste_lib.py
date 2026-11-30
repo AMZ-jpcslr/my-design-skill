@@ -1,0 +1,297 @@
+"""design-taste の共通処理: プロファイル読み込み、色の解析と色差計算。
+
+外部ライブラリなしで動くように、YAML はプロファイルで使う範囲だけを解析する。
+PyYAML が入っていればそちらを使う。
+"""
+from __future__ import annotations
+
+import math
+import re
+from pathlib import Path
+
+# ---------------------------------------------------------------- profile
+
+
+def _strip_comment(line: str) -> str:
+    out, quote = [], None
+    for ch in line:
+        if quote:
+            out.append(ch)
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+            out.append(ch)
+        elif ch == "#":
+            # "#" は色の値として現れるので、空白の直後か行頭のときだけコメント扱い
+            if not out or out[-1].isspace():
+                break
+            out.append(ch)
+        else:
+            out.append(ch)
+    return "".join(out).rstrip()
+
+
+def _scalar(text: str):
+    text = text.strip()
+    if text == "":
+        return ""
+    if text[0] in "\"'" and text[-1] == text[0]:
+        return text[1:-1]
+    if text.startswith("[") and text.endswith("]"):
+        inner = text[1:-1].strip()
+        if not inner:
+            return []
+        return [_scalar(p) for p in _split_list(inner)]
+    if re.fullmatch(r"-?\d+", text):
+        return int(text)
+    if re.fullmatch(r"-?\d+\.\d+", text):
+        return float(text)
+    if text in ("true", "false"):
+        return text == "true"
+    return text
+
+
+def _split_list(inner: str):
+    parts, buf, quote = [], [], None
+    for ch in inner:
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+            buf.append(ch)
+        elif ch == ",":
+            parts.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf))
+    return [p.strip() for p in parts if p.strip()]
+
+
+def parse_simple_yaml(text: str) -> dict:
+    """トップレベルのキー、1段のネストしたマップ、ブロック/インラインのリストに対応。"""
+    root: dict = {}
+    current_key = None
+    for raw in text.splitlines():
+        line = _strip_comment(raw)
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip())
+        body = line.strip()
+        if indent == 0:
+            key, _, value = body.partition(":")
+            key = key.strip()
+            if value.strip():
+                root[key] = _scalar(value)
+                current_key = None
+            else:
+                root[key] = None  # 中身は次の行から
+                current_key = key
+        elif current_key is not None:
+            if body.startswith("- "):
+                if not isinstance(root[current_key], list):
+                    root[current_key] = []
+                root[current_key].append(_scalar(body[2:]))
+            else:
+                key, _, value = body.partition(":")
+                if not isinstance(root[current_key], dict):
+                    root[current_key] = {}
+                root[current_key][key.strip()] = _scalar(value)
+    return root
+
+
+def load_profile(path: str | Path) -> dict:
+    text = Path(path).read_text(encoding="utf-8")
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n", text, re.S)
+    if not m:
+        raise ValueError(f"{path}: 先頭に --- で囲んだ設定ブロックがありません")
+    block = m.group(1)
+    try:
+        import yaml  # type: ignore
+
+        data = yaml.safe_load(block) or {}
+    except ImportError:
+        data = parse_simple_yaml(block)
+    for key in ("colors", "fonts", "axes", "axes_range"):
+        if not isinstance(data.get(key), dict):
+            data[key] = {}
+    for key in ("radius", "spacing", "banned_patterns"):
+        if not isinstance(data.get(key), list):
+            data[key] = []
+    return data
+
+
+def merge_profiles(*profiles: dict) -> dict:
+    """後ろのプロファイルほど優先。マップはキー単位、リストは空でなければ置き換え。"""
+    merged: dict = {}
+    for prof in profiles:
+        for key, value in prof.items():
+            if isinstance(value, dict):
+                merged.setdefault(key, {})
+                merged[key].update({k: v for k, v in value.items() if v not in ("", None)})
+            elif isinstance(value, list):
+                if value:
+                    merged[key] = value
+                else:
+                    merged.setdefault(key, [])
+            elif value not in ("", None):
+                merged[key] = value
+    return merged
+
+
+# ---------------------------------------------------------------- color
+
+NAMED = {
+    "white": (255, 255, 255),
+    "black": (0, 0, 0),
+    "red": (255, 0, 0),
+    "blue": (0, 0, 255),
+    "green": (0, 128, 0),
+    "gray": (128, 128, 128),
+    "grey": (128, 128, 128),
+    "purple": (128, 0, 128),
+    "orange": (255, 165, 0),
+}
+IGNORED_COLOR_WORDS = {"transparent", "currentcolor", "inherit", "initial", "unset", "none"}
+
+COLOR_RE = re.compile(
+    r"#[0-9a-fA-F]{3,8}\b"
+    r"|rgba?\([^)]*\)"
+    r"|hsla?\([^)]*\)"
+    r"|\b(?:" + "|".join(NAMED) + r")\b",
+    re.I,
+)
+
+
+def parse_color(token: str):
+    """色の文字列を (r, g, b, a) にする。解釈できなければ None。"""
+    t = token.strip().lower()
+    if t in NAMED:
+        return (*NAMED[t], 1.0)
+    if t.startswith("#"):
+        h = t[1:]
+        if len(h) in (3, 4):
+            h = "".join(c * 2 for c in h)
+        if len(h) not in (6, 8):
+            return None
+        r, g, b = (int(h[i : i + 2], 16) for i in (0, 2, 4))
+        a = int(h[6:8], 16) / 255 if len(h) == 8 else 1.0
+        return (r, g, b, a)
+    m = re.match(r"(rgba?|hsla?)\((.*)\)", t)
+    if not m:
+        return None
+    parts = [p for p in re.split(r"[\s,/]+", m.group(2).strip()) if p]
+    if len(parts) < 3:
+        return None
+
+    def num(p, scale=1.0):
+        return float(p[:-1]) / 100 * scale if p.endswith("%") else float(p)
+
+    try:
+        alpha = num(parts[3], 1.0) if len(parts) > 3 else 1.0
+        if m.group(1).startswith("rgb"):
+            r, g, b = (num(p, 255) for p in parts[:3])
+        else:
+            h = float(parts[0].rstrip("deg")) % 360
+            s, l = num(parts[1], 1.0), num(parts[2], 1.0)
+            s = s / 100 if s > 1 else s
+            l = l / 100 if l > 1 else l
+            c = (1 - abs(2 * l - 1)) * s
+            x = c * (1 - abs((h / 60) % 2 - 1))
+            mm = l - c / 2
+            seg = int(h // 60)
+            rp, gp, bp = [(c, x, 0), (x, c, 0), (0, c, x), (0, x, c), (x, 0, c), (c, 0, x)][seg]
+            r, g, b = ((v + mm) * 255 for v in (rp, gp, bp))
+    except ValueError:
+        return None
+    return (round(r), round(g), round(b), alpha)
+
+
+def to_hex(rgba) -> str:
+    r, g, b, a = rgba
+    base = f"#{r:02X}{g:02X}{b:02X}"
+    return base if a >= 0.999 else base + f"{round(a * 255):02X}"
+
+
+def _lab(rgb):
+    def lin(c):
+        c /= 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (lin(c) for c in rgb[:3])
+    x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+
+    def f(t):
+        return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+
+    fx, fy, fz = f(x), f(y), f(z)
+    return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
+
+
+def delta_e(c1, c2) -> float:
+    """CIE76 の色差。2.3 で「並べて分かる差」、10 前後で「別の色」。"""
+    l1, l2 = _lab(c1), _lab(c2)
+    return math.dist(l1, l2)
+
+
+# ---------------------------------------------------------------- css helpers
+
+STYLE_BLOCK_RE = re.compile(r"<style[^>]*>(.*?)</style>", re.S | re.I)
+INLINE_STYLE_RE = re.compile(r"style\s*=\s*\"([^\"]*)\"|style\s*=\s*'([^']*)'", re.I)
+RULE_RE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+DECL_RE = re.compile(r"([a-zA-Z-]+)\s*:\s*([^;]+)")
+
+
+def css_chunks(path: Path):
+    """ファイルから (css_text, ファイル内の開始オフセット) を返す。HTML なら style 要素と style 属性を抜き出す。"""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if path.suffix.lower() in (".html", ".htm", ".vue", ".svelte", ".jsx", ".tsx"):
+        for m in STYLE_BLOCK_RE.finditer(text):
+            yield text, m.group(1), m.start(1)
+        for m in INLINE_STYLE_RE.finditer(text):
+            body = m.group(1) or m.group(2) or ""
+            start = m.start(1) if m.group(1) is not None else m.start(2)
+            yield text, "x{" + body + "}", start - 2
+    else:
+        yield text, text, 0
+
+
+def line_of(text: str, offset: int) -> int:
+    return text.count("\n", 0, max(offset, 0)) + 1
+
+
+def iter_declarations(path: Path):
+    """(selector, property, value, line) を順に返す。"""
+    for full, css, base in css_chunks(path):
+        css_nc = re.sub(r"/\*.*?\*/", lambda m: " " * len(m.group(0)), css, flags=re.S)
+        for rule in RULE_RE.finditer(css_nc):
+            selector = rule.group(1).strip().split("\n")[-1].strip()
+            for decl in DECL_RE.finditer(rule.group(2)):
+                offset = base + rule.start(2) + decl.start()
+                yield selector, decl.group(1).lower(), decl.group(2).strip(), line_of(full, offset)
+
+
+GENERIC_FONTS = {
+    "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui",
+    "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded", "emoji", "math",
+    "-apple-system", "blinkmacsystemfont", "inherit", "initial", "unset",
+}
+
+
+def split_font_stack(value: str):
+    value = re.sub(r"!important", "", value)
+    return [f.strip().strip("\"'") for f in value.split(",") if f.strip()]
+
+
+def to_px(value: str):
+    m = re.fullmatch(r"(-?\d*\.?\d+)(px|rem|em)?", value.strip())
+    if not m:
+        return None
+    n = float(m.group(1))
+    unit = m.group(2) or "px"
+    return n * 16 if unit in ("rem", "em") else n

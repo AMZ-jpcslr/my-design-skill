@@ -1,0 +1,81 @@
+---
+# ── 機械が読む部分(scripts/check_profile.py が使う) ──
+name: ""                # プロファイル名(例: 北岡個人 / Acme ブランド)
+scope: personal         # personal(個人の好み)| brand(ブランド規定)
+updated: 2026-01-01
+
+axes:                   # 1〜5。3が中庸。定義は references/taste-axes.md
+  density: 3
+  temperature: 3
+  contrast: 3
+  geometry: 3
+  ornament: 3
+  motion: 3
+  voice: 3
+
+axes_range:             # 許容範囲。ここを外れる提案はしない
+  density: 1-5
+  temperature: 1-5
+  contrast: 1-5
+  geometry: 1-5
+  ornament: 1-5
+  motion: 1-5
+  voice: 1-5
+
+colors:                 # 役割: 値。役割名は自由に追加してよい
+  bg: ""
+  surface: ""
+  text: ""
+  muted: ""
+  accent: ""
+  border: ""
+
+fonts:
+  display: ""
+  body: ""
+  latin: ""
+
+radius: []              # 使ってよい角丸(px)。例: [0, 4, 999]
+spacing: []             # 余白スケール(px)。例: [4, 8, 12, 16, 24, 32, 48]
+shadows: ""             # none / subtle / 自由記述
+
+banned_patterns: []     # 出てきたら違反にする文字列や CSS。例: ["linear-gradient", "→"]
+---
+
+# Taste Profile: (名前)
+
+## らしさ
+
+- 3つの形容詞:
+- 人に例えると:
+- 使う人と場面:
+
+## Do(理由付き)
+
+- 
+
+## Don't(理由付き)
+
+- 
+
+## シグネチャー
+
+一か所だけ大胆にするなら、ここ:
+
+## 書き言葉(voice)
+
+- 文体: ですます / である / くだけた
+- 句読点: 「、。」/「,.」
+- 避けたい言い回し:
+
+## 参照
+
+| 好き / 嫌い | 対象(URL・作品) | 理由 |
+|---|---|---|
+|  |  |  |
+
+## 決定ログ
+
+<!-- Refine で学んだことを追記する。形式:
+- YYYY-MM-DD | きっかけ: 「…」 | 変更: … | 理由: … | 範囲: 全体/部品
+-->
