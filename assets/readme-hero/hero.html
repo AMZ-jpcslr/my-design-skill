@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>design-taste README hero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 個人プロファイル(~/.design-taste/profile.md)から今回決めたトークン。
+   colors / fonts は「作るたびに決める」なので、軸の値から導いた。 */
+:root {
+  --color-bg: #FBEFE2;       /* temperature 4: 真っ白より少し暖色 */
+  --color-text: #2B1810;
+  --color-muted: #5E4636;
+  --color-shape: #C9381D;    /* シグネチャーの巨大な円。白文字が 4.5:1 を超える朱 */
+  --color-on-shape: #FFFFFF;
+  --color-band: #F0AE32;     /* 黄土の帯。円と同じ「色面」の仲間 */
+  --color-on-band: #2B1810;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --radius-m: 16px;          /* geometry 4: 少し丸める */
+  --radius-dot: 999px;
+  --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+  --space-6: 32px; --space-7: 48px; --space-8: 64px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #1F1510; --color-text: #FBEDE0; --color-muted: #D9C3B2;
+    --color-shape: #C9381D; --color-band: #E9A42A;
+  }
+}
+:root[data-theme="dark"] {
+  --color-bg: #1F1510; --color-text: #FBEDE0; --color-muted: #D9C3B2;
+  --color-shape: #C9381D; --color-band: #E9A42A;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { background: var(--color-bg); }
+body {
+  color: var(--color-text); font-family: var(--font-body);
+  line-break: strict; -webkit-font-smoothing: antialiased;
+}
+.hero {
+  position: relative; overflow: hidden;
+  width: 1280px; max-width: 100%; min-height: 640px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center;
+  padding: var(--space-8) var(--space-8) 120px;
+}
+.intro { position: relative; z-index: 1; flex: 1 1 520px; min-width: 0; }
+.name { font-weight: 700; font-size: 24px; letter-spacing: 0.02em; }
+h1 {
+  margin-top: var(--space-4);
+  font-size: 104px; line-height: 1.14; font-weight: 900;
+  font-feature-settings: "palt"; letter-spacing: -0.01em;
+}
+.lead {
+  margin-top: var(--space-6); max-width: 24em;
+  font-size: 20px; line-height: 1.8; font-weight: 500; color: var(--color-muted);
+  word-break: auto-phrase;
+}
+
+/* 帯: 左端からはみ出す黄土の色面 */
+.band {
+  position: absolute; left: 0; bottom: 40px; z-index: 1;
+  padding: var(--space-3) var(--space-6) var(--space-3) var(--space-8);
+  background: var(--color-band); color: var(--color-on-band);
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+  font-size: 18px; font-weight: 700;
+}
+.band span { font-weight: 500; }
+
+/* シグネチャー: 画面からはみ出す巨大な円 + その上に7軸 */
+.disc {
+  position: absolute; width: 820px; height: 820px; left: 680px; top: -90px;
+  border-radius: var(--radius-dot); background: var(--color-shape);
+}
+.axes {
+  position: relative; z-index: 1; flex: 0 1 420px; min-width: 0;
+  margin-left: auto; margin-right: -8px;
+  color: var(--color-on-shape);
+  background: var(--color-shape); /* 円と同色。文字の背景を描画チェックが正しく測れるように */
+}
+.axes h2 { font-size: 26px; font-weight: 900; }
+.axes .note { margin-top: var(--space-2); font-size: 15px; font-weight: 500; }
+.rows { margin-top: var(--space-5); }
+.row { display: grid; grid-template-columns: 120px 1fr; align-items: center; height: 40px; }
+.label { font-size: 17px; font-weight: 700; }
+.track { position: relative; height: 100%; }
+.track::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%;
+  border-top: 2px solid var(--color-on-shape); opacity: .45;
+}
+.shift {
+  position: absolute; top: calc(50% - 3px); height: 6px;
+  background: var(--color-on-shape); border-radius: var(--radius-dot);
+}
+.ring, .dot {
+  position: absolute; top: 50%; border-radius: var(--radius-dot);
+}
+.ring { width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--color-on-shape); background: var(--color-shape); }
+.dot { width: 22px; height: 22px; margin: -11px 0 0 -11px; background: var(--color-on-shape); }
+.legend { display: flex; gap: var(--space-5); margin-top: var(--space-4); font-size: 15px; font-weight: 500; }
+.legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.legend .ring, .legend .dot { position: static; margin: 0; width: 14px; height: 14px; }
+
+@media (max-width: 700px) {
+  .hero { padding: var(--space-6) var(--space-5) 96px; }
+  h1 { font-size: 56px; }
+  .disc { width: 560px; height: 560px; left: -40px; top: auto; bottom: -260px; }
+  .axes { margin: var(--space-7) 0 0; flex-basis: 100%; }
+  .row { grid-template-columns: 96px 1fr; }
+}
+</style>
+</head>
+<body>
+<main class="hero">
+  <div class="disc" aria-hidden="true"></div>
+  <section class="intro">
+    <p class="name">design-taste</p>
+    <h1>好みに、<br>合わせ込む。</h1>
+    <p class="lead">AIっぽさを消すだけで終わらせず、<br>あなたの好みを Taste Profile にして、<br>Claude が作るUIに毎回効かせる Agent Skill です。</p>
+  </section>
+  <section class="axes" aria-label="テイスト7軸">
+    <h2>テイスト7軸</h2>
+    <p class="note">この画像を作ったプロファイルの値</p>
+    <div class="rows" id="rows"></div>
+    <div class="legend">
+      <span><i class="ring"></i>ありがちな既定値</span>
+      <span><i class="dot"></i>私の好み</span>
+    </div>
+  </section>
+  <p class="band">Capture <span>好みを採る</span>　Apply <span>作る</span>　Refine <span>育てる</span>　Audit <span>点検する</span></p>
+</main>
+<script>
+// [ラベル, ありがちな既定値, ~/.design-taste/profile.md の値]
+const AXES = [
+  ["密度", 3, 2], ["温度", 3, 4], ["コントラスト", 3, 5], ["形状", 4, 4],
+  ["装飾量", 3, 5], ["動き", 3, 5], ["声", 3, 3],
+];
+const pos = v => ((v - 1) / 4 * 100) + "%";
+document.getElementById("rows").innerHTML = AXES.map(([ja, d, v]) => {
+  const lo = Math.min(d, v), hi = Math.max(d, v);
+  const shift = d === v ? "" : `<i class="shift" style="left:${pos(lo)};width:calc(${pos(hi)} - ${pos(lo)})"></i>`;
+  return `<div class="row"><div class="label">${ja}</div><div class="track">${shift}<i class="ring" style="left:${pos(d)}"></i><i class="dot" style="left:${pos(v)}"></i></div></div>`;
+}).join("");
+</script>
+</body>
+</html>
