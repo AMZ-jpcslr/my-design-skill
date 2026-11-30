@@ -5,7 +5,7 @@ Claude Code のフック(PostToolUse と Stop)として動かすと、編集し�
 Claude が作業を終えようとした時点で次を実行する。エラーがあれば終了を止めて、直すべき点を Claude に返す。
 
   1. render_check: 複数の幅(既定 360 / 768 / 1280px)で横にはみ出していないか、コントラスト比
-  2. check_profile: プロファイル(~/.design-taste/profile.md、DESIGN.md、.design-taste/profile.md)への準拠
+  2. check_profile: そのプロジェクトのプロファイル(.design-taste/profile.md、なければ DESIGN.md)への準拠
 
 直しても通らないまま 3 回止めたら、それ以上は止めずに、残った問題をユーザーに表示して終わらせる(無限ループ防止)。
 
@@ -35,7 +35,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from taste_lib import force_utf8, load_profile, merge_profiles  # noqa: E402
+from taste_lib import find_project_profile, force_utf8, load_profile  # noqa: E402
 
 import check_profile  # noqa: E402
 import render_check  # noqa: E402
@@ -115,10 +115,13 @@ def pages_for(files, cwd: Path) -> list[Path]:
     return pages
 
 
-def find_profiles(cwd: Path) -> list[Path]:
-    """弱い順(後ろが優先): 個人 < DESIGN.md < プロジェクトのプロファイル。"""
-    cands = [Path.home() / ".design-taste" / "profile.md", cwd / "DESIGN.md", cwd / ".design-taste" / "profile.md"]
-    return [p for p in cands if p.is_file()]
+def group_by_profile(pages: list[Path], cwd: Path) -> dict:
+    """ページを、属するプロジェクトのプロファイルごとに分ける。プロファイルのないページは None に入る。"""
+    groups: dict = {}
+    for page in pages:
+        prof = find_project_profile(page) or find_project_profile(cwd)
+        groups.setdefault(prof, []).append(page)
+    return groups
 
 
 def related_styles(pages: list[Path], files) -> list[Path]:
@@ -148,15 +151,19 @@ def run_all(pages: list[Path], styles: list[Path], cwd: Path, widths: list[int])
         notes.append("Chrome / Edge / Chromium が見つからないため、描画チェック(はみ出し・コントラスト)はできませんでした。"
                      "CHROME_PATH を設定するか、スクリーンショットで確認してください。")
 
-    profiles = find_profiles(cwd)
-    if profiles:
+    for profile_path, group in group_by_profile(pages, cwd).items():
+        if profile_path is None:
+            names = "、".join(p.name for p in group)
+            notes.append(f"{names} のプロジェクトにはプロファイルがないため、プロファイルのチェックはしていません。")
+            continue
+        group_styles = [s for s in styles if find_project_profile(s) in (profile_path, None)]
         try:
-            prof = merge_profiles(*(load_profile(p) for p in profiles))
-            e, w = check_profile.check(prof, [str(p) for p in styles + pages], 6.0)
+            prof = load_profile(profile_path)
+            e, w = check_profile.check(prof, [str(p) for p in group_styles + group], 6.0)
             errors += [f"[プロファイル] {x}" for x in dict.fromkeys(e)]
             warns += [f"[プロファイル] {x}" for x in dict.fromkeys(w)]
         except (OSError, ValueError) as ex:
-            notes.append(f"プロファイルを読めませんでした: {ex}")
+            notes.append(f"プロファイル {profile_path} を読めませんでした: {ex}")
     return errors, warns, notes
 
 

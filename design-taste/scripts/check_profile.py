@@ -2,9 +2,11 @@
 """生成した HTML / CSS が Taste Profile に沿っているかを調べる。
 
 使い方:
-  python check_profile.py --profile .design-taste/profile.md out.html [style.css ...]
-  # 個人 + ブランドを重ねる(後ろが優先)
-  python check_profile.py --profile ~/.design-taste/profile.md --profile .design-taste/profile.md out.html
+  # --profile を省くと、out.html が属するプロジェクトのプロファイルを使う
+  # (<プロジェクト>/.design-taste/profile.md、なければ <プロジェクト>/DESIGN.md。他のプロジェクトや ~/ のファイルは混ぜない)
+  python check_profile.py out.html [style.css ...]
+  python check_profile.py --profile .design-taste/profile.md out.html
+  python check_profile.py --profile DESIGN.md out.html
 
 結果:
   ERROR  プロファイルの tokens / banned_patterns に反するもの(終了コード 1)
@@ -30,7 +32,7 @@ from taste_lib import (  # noqa: E402
     iter_declarations,
     line_of,
     load_profile,
-    merge_profiles,
+    find_project_profile,
     parse_color,
     split_font_stack,
     to_hex,
@@ -162,12 +164,20 @@ def check(profile: dict, files, tolerance: float):
 def main():
     force_utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--profile", action="append", required=True, help="プロファイル。複数指定で後ろが優先")
+    ap.add_argument("--profile", help="プロファイル(profile.md か DESIGN.md)。省くとプロジェクトのものを探す")
     ap.add_argument("--tolerance", type=float, default=6.0, help="パレットとみなす色差(CIE76)。既定 6")
     ap.add_argument("files", nargs="+")
     args = ap.parse_args()
 
-    profile = merge_profiles(*(load_profile(p) for p in args.profile))
+    path = Path(args.profile) if args.profile else find_project_profile(args.files[0])
+    if path is None:
+        print(
+            "このプロジェクトのプロファイルが見つかりません(.design-taste/profile.md か DESIGN.md)。"
+            "Capture で作るか、--profile で指定してください。",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+    profile = load_profile(path)
     errors, warns = check(profile, args.files, args.tolerance)
 
     # 同じ指摘の重複を除く

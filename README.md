@@ -26,9 +26,16 @@ AIっぽさを消すだけでなく、**自分の好み・ブランドに合わ�
 
 プロファイルの置き場所:
 
-- 個人の好み: `~/.design-taste/profile.md`
-- 共有のデザインシステム: `<project>/DESIGN.md`(Google Stitch の共通形式。個人より優先)
-- ブランド: `<project>/.design-taste/profile.md`(個人・DESIGN.md より優先)
+- プロファイルは**プロジェクトごとに1つ**で、プロジェクト同士は混ざりません: `<project>/.design-taste/profile.md`
+- それがなければ `<project>/DESIGN.md`(Google Stitch の共通形式)を使います
+- 過去のプロファイルを出発点にするときはコピーして始めます。コピーなので、その後はそれぞれ別に育ちます
+
+```bash
+python design-taste/scripts/new_profile.py                                  # 空のプロファイルを作る
+python design-taste/scripts/new_profile.py --from ../shop/.design-taste/profile.md  # 別プロジェクトからコピー
+python design-taste/scripts/new_profile.py --save-template mine             # ひな形として ~/.design-taste/templates/ に保存
+python design-taste/scripts/new_profile.py --from-template mine             # ひな形からコピー
+```
 
 ## DESIGN.md との連携
 
@@ -67,7 +74,7 @@ python design-taste/scripts/extract_tokens.py path/to/site/ --out tokens.json
 # 好みテストの HTML を生成
 python design-taste/scripts/make_probe.py --subject "家計簿アプリ" --out probe.html
 
-# 生成物がプロファイルに沿っているかチェック
+# 生成物がプロファイルに沿っているかチェック(--profile を省くと out.html のプロジェクトのものを使う)
 python design-taste/scripts/check_profile.py --profile design-taste/examples/profile-example.md out.html
 
 # 描画してはみ出しとコントラストをチェック(Chrome / Edge / Chromium が必要)

@@ -10,21 +10,26 @@ AIっぽさを消すだけでなく、**この人 / このブランドらしさ*
 
 ## 1. まずプロファイルを探す
 
-次の順に探し、見つかったものを全部読む。後ろのものほど優先(上書き)される。
+**プロファイルはプロジェクトごとに1つで、プロジェクト同士は完全に独立している。** 他のプロジェクトや個人のファイルを重ねて読まない。
 
-1. `~/.design-taste/profile.md` … 個人の好み
-2. `<プロジェクトルート>/DESIGN.md` … 他のツールと共有しているデザインシステム(Google Stitch の共通形式)
-3. `<プロジェクトルート>/.design-taste/profile.md` … ブランド・プロダクトの規定
-4. ユーザーが今回の会話で指定したファイルや指示 … 最優先
+今いるプロジェクトのルート(`.git` / `.design-taste` / `DESIGN.md` のあるフォルダ)で、次の順に探し、**最初に見つかった1つだけ**を使う。
 
-ブランド規定(2・3)が決めている項目は個人の好み(1)で上書きしない。2・3が決めていない空白部分にだけ1を効かせる。
-DESIGN.md はスクリプトにそのまま渡せる(`--profile DESIGN.md`)。プロファイルとの相互変換は `scripts/design_md.py`。
+1. `<プロジェクトルート>/.design-taste/profile.md`
+2. なければ `<プロジェクトルート>/DESIGN.md`(Google Stitch の共通形式。スクリプトにそのまま渡せる)
+
+その上で、ユーザーが今回の会話で言ったことが最優先。ただし今回限りの指示はプロファイルに書き込まない(Refine で確認する)。
+
+- どちらもなければ、このプロジェクトにはまだプロファイルがない。**Capture して `<プロジェクトルート>/.design-taste/profile.md` に保存する。** `~/.design-taste/` や別のプロジェクトのプロファイルを黙って使わない。
+- 過去のプロファイルを出発点にしたいと言われたら、`scripts/new_profile.py --from <パス>` か `--from-template <名前>` で**コピー**して始める。コピーなので、以後どちらを育ててももう片方は変わらない。
+- 書き込み(Capture の保存、Refine の決定ログ)は、今いるプロジェクトのプロファイルにだけ行う。
+
+DESIGN.md とプロファイルの相互変換は `scripts/design_md.py`。
 
 ## 2. モードを決める
 
 | 状況 | モード | 読むファイル |
 |---|---|---|
-| プロファイルがない / 「好みを登録したい」「ブランドを覚えて」 | **Capture** | `references/capture.md`, `references/taste-axes.md` |
+| 新しいサイトや案件のデザインを始める / このプロジェクトにプロファイルがない / 「好みを登録したい」「ブランドを覚えて」 | **Capture**(このプロジェクト専用の profile.md をまっさらな状態から作る) | `references/capture.md`, `references/taste-axes.md` |
 | プロファイルがあり、何かを作る / 直す | **Apply** | `references/apply.md`, `references/anti-slop.md` |
 | 作ったものへの感想・修正指示(「なんか違う」「もっと〇〇」) | **Refine** | `references/refine.md`, `references/taste-axes.md` |
 | 既存のデザインがプロファイルに合っているか見てほしい | **Audit** | `references/apply.md` の「チェック」節 |
@@ -80,6 +85,7 @@ design-taste/
 │   ├── make_probe.py           好みテスト(Probe)HTML を生成
 │   ├── check_profile.py        生成物のプロファイル準拠チェック
 │   ├── render_check.py         描画してはみ出し(幅は複数指定可)とコントラストをチェック
+│   ├── new_profile.py          プロジェクトにプロファイルを作る(別プロジェクト・ひな形からのコピーも)
 │   ├── gate.py                 完了ゲート(描画+プロファイルをまとめて実行。Claude Code の Stop フックにもなる)
 │   └── design_md.py            プロファイル ⇔ DESIGN.md の相互変換
 └── examples/

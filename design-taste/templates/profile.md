@@ -1,7 +1,7 @@
 ---
 # ── 機械が読む部分(scripts/check_profile.py が使う) ──
-name: ""                # プロファイル名(例: 北岡個人 / Acme ブランド)
-scope: personal         # personal(個人の好み)| brand(ブランド規定)
+name: ""                # このプロジェクトのプロファイル名(例: Acme コーポレートサイト)
+scope: brand            # brand(ブランドの規定に従う)| personal(作り手の好みで決めてよい)。どちらでもこのプロジェクト専用
 updated: 2026-01-01
 
 axes:                   # 1〜5。3が中庸。定義は references/taste-axes.md

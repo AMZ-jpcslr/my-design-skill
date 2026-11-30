@@ -236,6 +236,42 @@ def _normalize(data: dict) -> dict:
     return data
 
 
+PROFILE_REL = Path(".design-taste") / "profile.md"
+
+
+def project_root(start: str | Path) -> Path | None:
+    """start から上にたどり、.git か .design-taste のあるフォルダをプロジェクトのルートとして返す。
+
+    ホームフォルダ(~)とその上には出ない。~/.design-taste は個人のひな形置き場で、プロジェクトではないため。
+    """
+    p = Path(start).resolve()
+    if p.is_file() or not p.exists():
+        p = p.parent
+    home = Path.home().resolve()
+    for d in [p, *p.parents]:
+        if d == home or d == d.parent:
+            return None
+        if (d / ".git").exists() or (d / ".design-taste").is_dir() or (d / "DESIGN.md").is_file():
+            return d
+    return None
+
+
+def find_project_profile(start: str | Path) -> Path | None:
+    """そのプロジェクトのプロファイルを1つだけ返す。プロジェクト同士、また個人のファイルとは混ぜない。
+
+    1. <ルート>/.design-taste/profile.md
+    2. なければ <ルート>/DESIGN.md
+    どちらもなければ None(ホームの ~/.design-taste/ は読まない)。
+    """
+    root = project_root(start)
+    if root is None:
+        return None
+    for cand in (root / PROFILE_REL, root / "DESIGN.md"):
+        if cand.is_file():
+            return cand
+    return None
+
+
 def merge_profiles(*profiles: dict) -> dict:
     """後ろのプロファイルほど優先。マップはキー単位、リストは空でなければ置き換え。"""
     merged: dict = {}
