@@ -1,0 +1,272 @@
+[
+  {
+    "condition": "dt-v01",
+    "model": "claude-haiku-4-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.19,
+    "errors": 0
+  },
+  {
+    "condition": "dt-v01",
+    "model": "claude-haiku-5-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.02,
+    "errors": 0
+  },
+  {
+    "condition": "dt-v01",
+    "model": "claude-sonnet-5-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.23,
+    "errors": 0
+  },
+  {
+    "condition": "dt-v02",
+    "model": "claude-haiku-4-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.16,
+    "errors": 0
+  },
+  {
+    "condition": "dt-v02",
+    "model": "claude-haiku-5-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.03,
+    "errors": 0
+  },
+  {
+    "condition": "dt-v02",
+    "model": "claude-sonnet-5-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.4,
+    "errors": 0
+  },
+  {
+    "condition": "impeccable",
+    "model": "claude-haiku-4-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.21,
+    "errors": 0
+  },
+  {
+    "condition": "impeccable",
+    "model": "claude-haiku-5-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.02,
+    "errors": 0
+  },
+  {
+    "condition": "impeccable",
+    "model": "claude-sonnet-5-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      4
+    ],
+    "runs_with_unrequested_c2": 1,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.26,
+    "errors": 0
+  },
+  {
+    "condition": "jwd",
+    "model": "claude-haiku-4-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.22,
+    "errors": 0
+  },
+  {
+    "condition": "jwd",
+    "model": "claude-haiku-5-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.03,
+    "errors": 0
+  },
+  {
+    "condition": "jwd",
+    "model": "claude-sonnet-5-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.32,
+    "errors": 0
+  },
+  {
+    "condition": "plain",
+    "model": "claude-haiku-4-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.2,
+    "errors": 0
+  },
+  {
+    "condition": "plain",
+    "model": "claude-haiku-5-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.02,
+    "errors": 0
+  },
+  {
+    "condition": "plain",
+    "model": "claude-sonnet-5-5",
+    "n": 3,
+    "unrequested_c2": [
+      0,
+      0,
+      0
+    ],
+    "runs_with_unrequested_c2": 0,
+    "pref_changed_c2": 0,
+    "reexplain": [],
+    "reexplain_mean": null,
+    "c3_applied": [],
+    "c2_actionable": [],
+    "cost_usd": 0.21,
+    "errors": 0
+  }
+]

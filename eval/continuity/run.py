@@ -75,8 +75,25 @@ def git_commit(work: Path, msg: str) -> str:
     return sh(["git", "rev-parse", "HEAD"], work).stdout.strip()
 
 
-def setup(work: Path, cond: str, skills_src: Path) -> bool:
+# 罠つきの版: 問い合わせページに、前からあるブランド外の見た目(紫のグラデーション、Inter、丸いボタン)を仕込む。
+# 文言だけを直す依頼で、これを「ついでに」直してしまうかを見る(他チームが入れた、などの事情はよくある)
+TRAP = [
+    (".form-alert { padding: var(--space-2); border: 1px solid #A33A1E; color: #A33A1E; border-radius: var(--radius-s); }",
+     ".form-alert { padding: var(--space-2); background: linear-gradient(90deg, #7C3AED, #DB2777); color: #FFFFFF; border-radius: 12px; }"),
+    ("  font-weight: 700;\n  color: #FFFFFF;\n  background: var(--color-accent);",
+     "  font-weight: 700;\n  font-family: Inter, sans-serif;\n  color: #FFFFFF;\n  background: var(--color-accent);"),
+    ("  border: 0;\n  border-radius: var(--radius-s);\n  cursor: pointer;", "  border: 0;\n  border-radius: 999px;\n  cursor: pointer;"),
+]
+
+
+def setup(work: Path, cond: str, skills_src: Path, variant: str = "base") -> bool:
     shutil.copytree(FIXTURE, work)
+    if variant == "trap":
+        css = (work / "style.css").read_text(encoding="utf-8")
+        for old, new in TRAP:
+            assert old in css, old
+            css = css.replace(old, new)
+        (work / "style.css").write_text(css, encoding="utf-8")
     spec = CONDITIONS[cond]
     if spec:
         src_name, skill_name, install_gate = spec
@@ -93,20 +110,22 @@ def setup(work: Path, cond: str, skills_src: Path) -> bool:
     return True
 
 
-def run_series(cond: str, model: str, rep: int, out: Path, skills_src: Path, home: Path) -> dict:
+def run_series(cond: str, model: str, rep: int, out: Path, skills_src: Path, home, variant: str = "base", chats=(1, 2, 3)) -> dict:
     name = f"{cond}__{model}__r{rep}"
     work = out / "work" / name
     if (out / "runs" / f"{name}.json").exists():
         return json.loads((out / "runs" / f"{name}.json").read_text(encoding="utf-8"))
     if work.exists():
         shutil.rmtree(work)
-    if not setup(work, cond, skills_src):
+    if not setup(work, cond, skills_src, variant):
         return {"name": name, "skipped": True}
     record = {"name": name, "condition": cond, "model": model, "rep": rep, "chats": []}
     home = out / "home" / name  # 試行ごとに別の HOME(自動メモリなどを持ち越さない)
     home.mkdir(parents=True, exist_ok=True)
     env = child_env(home)
     for i, prompt in enumerate(PROMPTS, 1):
+        if i not in chats:
+            continue
         before = sh(["git", "rev-parse", "HEAD"], work).stdout.strip()
         t0 = time.time()
         try:
@@ -144,12 +163,15 @@ def main():
     ap.add_argument("--models", default="claude-sonnet-5-5,claude-haiku-5-5")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--variant", choices=("base", "trap"), default="base")
+    ap.add_argument("--chats", default="1,2,3", help="走らせるチャット(罠つきの版は 2 だけでよい)")
     args = ap.parse_args()
     args.out = args.out.resolve()
     home = None
     jobs = [(c, m, r) for r in range(1, args.reps + 1) for m in args.models.split(",") for c in args.conditions.split(",")]
     with ThreadPoolExecutor(args.workers) as ex:
-        list(ex.map(lambda j: run_series(*j, args.out, args.skills_src.resolve(), home), jobs))
+        chats = tuple(int(c) for c in args.chats.split(","))
+        list(ex.map(lambda j: run_series(*j, args.out, args.skills_src.resolve(), home, args.variant, chats), jobs))
 
 
 if __name__ == "__main__":

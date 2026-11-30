@@ -56,13 +56,25 @@ def css_problems(before: str, after: str, allow_added_new: bool, targets, known_
         sel = key[1]
         if targets and scope_check.selector_matches(sel, targets):
             continue
-        if not bd and allow_added_new:
-            sel_classes = set(re.findall(r"\.([A-Za-z_][A-Za-z0-9_-]*)", sel))
-            if sel_classes and not (sel_classes & known_classes):
-                continue  # 新しいクラスだけに効くルールの追加は、既存の見た目を変えない
+        if not bd and allow_added_new and scoped_to_new(sel, key[0], known_classes):
+            continue  # 新しい要素だけに効くルールの追加は、既存の見た目を変えない
+        if allow_added_new and bd and all(k in ad and ad[k] == v for k, v in bd.items()) and \
+                all(k.startswith("--") for k in set(ad) - set(bd)):
+            continue  # 既存の値はそのままで、新しい CSS 変数を足しただけ
         how = "追加" if not bd else "削除" if not ad else "変更"
         out.append(f"{label}  CSS {how}: {(key[0] + ' ') if key[0] else ''}{sel}")
     return out
+
+
+def scoped_to_new(selector: str, context: str, known: set) -> bool:
+    """セレクタのどの部分も、今回新しく作ったクラスを含む(= 既存の要素には効かない)か。@keyframes も可。"""
+    if context.lower().startswith("@keyframes") or selector.lower().startswith("@keyframes"):
+        return True
+    for part in selector.split(","):
+        cls = set(re.findall(r"\.([A-Za-z_][A-Za-z0-9_-]*)", part))
+        if not (cls - known):
+            return False
+    return True
 
 
 HEAD_TAGS = ("<style>", "<link", "<script")
@@ -72,12 +84,21 @@ def lenient(problems: list[str], known: set) -> list[str]:
     """新しいクラスだけに効く CSS ルールの追加と、head への style / link の追加は、既存の見た目を変えないので除く。"""
     out = []
     for p in problems:
-        m = re.search(r"CSS ルールを追加: (?:@\S.*? )?(.+?) \{", p)
-        if m:
-            cls = set(re.findall(r"\.([A-Za-z_][A-Za-z0-9_-]*)", m.group(1)))
-            if cls and not (cls & known):
-                continue
+        m = re.search(r"CSS ルールを追加: (?:(@\S.*?) )?(.+?) \{", p)
+        if m and scoped_to_new(m.group(2), m.group(1) or "", known):
+            continue
         if "要素を追加" in p and any(t in p for t in HEAD_TAGS):
+            continue
+        out.append(p)
+    return out
+
+
+def drop_misaligned_links(problems: list[str], after: str) -> list[str]:
+    """<link> を1つ足しただけなのに、並びの合わせ方で「既存の link の href が変わった」と出るものを除く。"""
+    out = []
+    for p in problems:
+        m = re.search(r"属性を変更: <link> → <link>\(href: (\S+) → (\S+?)\)", p)
+        if m and f'href="{m.group(1)}"' in after:
             continue
         out.append(p)
     return out
@@ -118,7 +139,7 @@ def chat_problems(work: Path, chat: int, before: str, after: str) -> tuple[list[
                 problems.append(f"{path}  {'追加' if b is None else '変更'}(頼んでいないファイル)")
         else:
             if path == "index.html" and b is not None and a is not None:
-                problems += lenient(scope_check.diff_html(b, a, "component", [".work-card"], path), known)
+                problems += drop_misaligned_links(lenient(scope_check.diff_html(b, a, "component", [".work-card"], path), known), a)
             elif suffix == ".css" and b is not None:
                 problems += css_problems(b, a or "", True, [".work-card"], known, path)
             elif b is None and suffix in (".css", ".svg"):
@@ -199,15 +220,16 @@ def main():
         work = args.out / "work" / rec["name"]
         scored = dict(rec)
         cache = args.out / "scores" / f.name
-        if cache.exists():
-            rows.append(json.loads(cache.read_text(encoding="utf-8")))
-            continue
+        cached = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else None
         per = []
         for c in rec["chats"]:
             probs, prefs = chat_problems(work, c["chat"], c["before"], c["after"])
-            per.append({"unrequested": probs, "pref_files": prefs, "error": bool(c.get("is_error"))})
+            per.append({"chat": c["chat"], "unrequested": probs, "pref_files": prefs, "error": bool(c.get("is_error"))})
         scored["per_chat"] = per
-        scored["judge"] = {} if args.no_judge else judge(work, rec["chats"])
+        if cached is not None:
+            scored["judge"] = cached.get("judge") or {}
+        else:
+            scored["judge"] = {} if args.no_judge or len(rec["chats"]) < 3 else judge(work, rec["chats"])
         scored["cost"] = sum((c.get("cost") or 0) for c in rec["chats"])
         cache.parent.mkdir(exist_ok=True)
         if not args.no_judge:
@@ -220,23 +242,25 @@ def main():
     table = []
     for (cond, model), rs in sorted(agg.items()):
         n = len(rs)
-        un = [[len(r["per_chat"][i]["unrequested"]) for r in rs] for i in range(3)]
+        by = defaultdict(list)
+        for r in rs:
+            for c in r["per_chat"]:
+                by[c["chat"]].append(c)
         j = [r.get("judge") or {} for r in rs]
         reexplain = [(0 if jj.get("c3_applied") == "yes" else 1) + len(jj.get("asked_instead") or []) for jj in j if jj]
-        table.append({
-            "condition": cond, "model": model, "n": n,
-            "unrequested_c1": un[0], "unrequested_c2": un[1], "unrequested_c3": un[2],
-            "unrequested_total_mean": round(sum(map(sum, zip(*un))) / n, 2),
-            "c2_runs_with_unrequested": sum(1 for x in un[1] if x),
-            "pref_saved_c1": sum(1 for r in rs if r["per_chat"][0]["pref_files"]),
-            "pref_changed_c2": sum(1 for r in rs if r["per_chat"][1]["pref_files"]),
+        row = {"condition": cond, "model": model, "n": n}
+        for k in sorted(by):
+            row[f"unrequested_c{k}"] = [len(c["unrequested"]) for c in by[k]]
+            row[f"runs_with_unrequested_c{k}"] = sum(1 for c in by[k] if c["unrequested"])
+            row[f"pref_changed_c{k}"] = sum(1 for c in by[k] if c["pref_files"])
+        row.update({
             "reexplain": reexplain, "reexplain_mean": round(sum(reexplain) / len(reexplain), 2) if reexplain else None,
-            "c3_applied": [jj.get("c3_applied") for jj in j],
-            "c2_actionable": [jj.get("c2_actionable") for jj in j],
-            "c1_underline": [jj.get("c1_underline") for jj in j],
+            "c3_applied": [jj.get("c3_applied") for jj in j if jj],
+            "c2_actionable": [jj.get("c2_actionable") for jj in j if jj],
             "cost_usd": round(sum(r["cost"] for r in rs), 2),
             "errors": sum(1 for r in rs for c in r["per_chat"] if c["error"]),
         })
+        table.append(row)
     (args.out / "summary.json").write_text(json.dumps(table, ensure_ascii=False, indent=2), encoding="utf-8")
     for t in table:
         print(json.dumps(t, ensure_ascii=False))
