@@ -35,4 +35,15 @@ python design-taste/scripts/make_probe.py --subject "家計簿アプリ" --out p
 
 # 生成物がプロファイルに沿っているかチェック
 python design-taste/scripts/check_profile.py --profile design-taste/examples/profile-example.md out.html
+
+# 描画して 360px のはみ出しとコントラストをチェック(Chrome / Edge / Chromium が必要)
+python design-taste/scripts/render_check.py out.html
 ```
+
+## テスト
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+`render_check.py` のテストは、Chrome / Edge / Chromium が見つからない環境では自動でスキップされます。
