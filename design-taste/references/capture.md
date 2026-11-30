@@ -7,6 +7,7 @@
 
 | ユーザーが持っているもの | 進め方 |
 |---|---|
+| DESIGN.md(Google Stitch などが書き出したもの) | **A0. DESIGN.md を取り込む** → テイスト軸を C で決める |
 | ブランドガイド / 既存サイト / CSS / Figma | **A. 素材から抽出** → 足りない部分だけ B・C |
 | 好きなサイトや作品のURL・画像 | **A'. 参照から推定** → C で確認 |
 | 何もない、言語化もできない | **C. Probe** から始めて B で補う |
@@ -17,6 +18,18 @@
 1. これは誰が、どんな場面で使うものですか?(例: 30代の個人投資家が通勤中にスマホで)
 2. 「こうはなってほしくない」例を一つ挙げるなら?(サイト名、または「よくあるSaaSっぽい」等の言葉で)
 3. 色か書体で、すでに決まっているものはありますか?
+
+## A0. DESIGN.md を取り込む
+
+プロジェクトに `DESIGN.md` があれば、まずそれをプロファイルの下書きにする。
+
+```bash
+python scripts/design_md.py import DESIGN.md --out .design-taste/profile.md
+```
+
+- 色・書体・角丸・余白・Do / Don't は自動で移る。色の役割名は対応づける(primary → accent、background → bg など)
+- DESIGN.md にはテイスト軸がないので、軸は 3 で入る。**C. Probe で軸を決めてから保存する**
+- 既にプロファイルがあるときは上書きしない(`--force` が要る)。差分をユーザーに見せて、どちらを残すか決めてもらう
 
 ## A. 素材から抽出する
 
@@ -69,6 +82,15 @@ python scripts/make_probe.py --subject "家計簿アプリ" --out probe.html
 - 結果が既存の回答と矛盾したら、どちらを優先するか聞く(矛盾そのものが好みの境界を示す)。
 
 ## 保存
+
+保存したら、プロジェクトが DESIGN.md を使っている(または他のツールと共有したい)場合は書き出しも提案する。
+
+```bash
+python scripts/design_md.py export --profile .design-taste/profile.md --out DESIGN.md
+```
+
+テイスト軸や禁止パターンなど DESIGN.md にない項目は、本文の HTML コメントに入るので、取り込み直しても失われない。
+
 
 1. `templates/profile.md` を写して埋める。保存先は個人なら `~/.design-taste/profile.md`、ブランドなら `<プロジェクト>/.design-taste/profile.md`。
 2. 埋めた内容を5行程度で要約してユーザーに見せ、違うところを聞く。

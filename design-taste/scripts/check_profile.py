@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from taste_lib import (  # noqa: E402
+    force_utf8,
     COLOR_RE,
     GENERIC_FONTS,
     SYSTEM_FALLBACK_FONTS,
@@ -159,6 +160,7 @@ def check(profile: dict, files, tolerance: float):
 
 
 def main():
+    force_utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profile", action="append", required=True, help="プロファイル。複数指定で後ろが優先")
     ap.add_argument("--tolerance", type=float, default=6.0, help="パレットとみなす色差(CIE76)。既定 6")

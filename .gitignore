@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 tokens.json
 probe.html
+.design-taste/gate-state.json

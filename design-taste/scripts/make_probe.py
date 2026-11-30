@@ -12,7 +12,11 @@ from __future__ import annotations
 
 import argparse
 import html
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from taste_lib import force_utf8  # noqa: E402
 
 BASE = {
     "bg": "#F6F6F3", "fg": "#26282B", "muted": "#6B6F75", "accent": "#3D5A80", "line": "#D8D8D2",
@@ -205,6 +209,7 @@ def build(subject: str, axes: list[str]) -> str:
 
 
 def main():
+    force_utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--subject", default="このサービス", help="見本に入れる題材(例: 家計簿アプリ)")
     ap.add_argument("--axes", default=",".join(AXES), help=f"使う軸をカンマ区切りで。既定: {','.join(AXES)}")
