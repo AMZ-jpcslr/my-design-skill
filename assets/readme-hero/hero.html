@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>design-taste README hero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --color-bg: #F4F5F7;
+  --color-surface: #FFFFFF;
+  --color-text: #1C1F24;
+  --color-muted: #5B636E;
+  --color-accent: #1E6B58;
+  --color-border: #C9CED6;
+  --font-latin: "IBM Plex Sans", "IBM Plex Sans JP", sans-serif;
+  --font-body: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --radius-0: 0;
+  --radius-dot: 999px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #15181D; --color-surface: #1D2128; --color-text: #E6E8EB;
+    --color-muted: #9AA2AD; --color-accent: #6FCFAE; --color-border: #3A404A;
+  }
+}
+:root[data-theme="dark"] {
+  --color-bg: #15181D; --color-surface: #1D2128; --color-text: #E6E8EB;
+  --color-muted: #9AA2AD; --color-accent: #6FCFAE; --color-border: #3A404A;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { background: var(--color-bg); }
+body {
+  color: var(--color-text);
+  font-family: var(--font-body);
+  line-break: strict;
+  -webkit-font-smoothing: antialiased;
+}
+.hero {
+  width: 1280px; max-width: 100%; min-height: 640px;
+  margin: 0 auto;
+  padding: var(--space-8);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8);
+}
+.intro { flex: 1 1 480px; min-width: 0; }
+.name {
+  font-family: var(--font-latin); font-weight: 600; font-size: 22px;
+  color: var(--color-text);
+}
+h1 {
+  margin-top: var(--space-5);
+  font-size: 60px; line-height: 1.32; font-weight: 600;
+  font-feature-settings: "palt"; letter-spacing: 0.01em;
+}
+.lead {
+  margin-top: var(--space-5); max-width: 26em;
+  font-size: 19px; line-height: 1.85; color: var(--color-muted);
+}
+.modes {
+  margin-top: var(--space-6);
+  font-size: 15px; line-height: 1.7; color: var(--color-muted);
+}
+.modes b { font-family: var(--font-latin); font-weight: 600; color: var(--color-text); }
+
+.panel {
+  flex: 0 1 560px; min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-0);
+  padding: var(--space-6) var(--space-6) var(--space-5);
+}
+.panel-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+.panel-head h2 { font-size: 17px; font-weight: 600; }
+.panel-head span { font-size: 14px; color: var(--color-muted); }
+.scale, .row { display: grid; grid-template-columns: 120px 1fr; align-items: center; }
+.scale { padding: var(--space-3) 0 var(--space-1); }
+.scale .nums {
+  display: flex; justify-content: space-between;
+  font-family: var(--font-latin); font-size: 13px; color: var(--color-muted);
+  margin: 0 -4px;
+}
+.row { height: 44px; }
+.label { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.label small {
+  display: block; font-family: var(--font-latin); font-weight: 400;
+  font-size: 12px; color: var(--color-muted);
+}
+.track { position: relative; height: 100%; }
+.track::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%;
+  border-top: 1px solid var(--color-border);
+}
+.tick {
+  position: absolute; top: calc(50% - 5px); height: 10px;
+  border-left: 1px solid var(--color-border);
+}
+.shift {
+  position: absolute; top: calc(50% - 1px); height: 2px;
+  background: var(--color-accent);
+}
+.ring, .dot {
+  position: absolute; top: 50%; width: 16px; height: 16px;
+  margin: -8px 0 0 -8px; border-radius: var(--radius-dot);
+}
+.ring { border: 2px solid var(--color-muted); background: var(--color-surface); }
+.dot { background: var(--color-accent); width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+.legend {
+  display: flex; gap: var(--space-5); margin-top: var(--space-4);
+  padding-top: var(--space-4); border-top: 1px solid var(--color-border);
+  font-size: 14px; color: var(--color-muted);
+}
+.legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.legend .ring, .legend .dot { position: static; margin: 0; width: 12px; height: 12px; }
+@media (max-width: 600px) {
+  .hero { padding: var(--space-5); gap: var(--space-6); }
+  h1 { font-size: 36px; }
+  .scale, .row { grid-template-columns: 88px 1fr; }
+}
+</style>
+</head>
+<body>
+<main class="hero">
+  <section class="intro">
+    <p class="name">design-taste</p>
+    <h1>好みとブランドに、<br>合わせ込む。</h1>
+    <p class="lead">AIっぽさを消すだけで終わらせず、あなたの好みを1枚の Taste Profile にして、Claude が作るUIに毎回効かせる Agent Skill です。</p>
+    <p class="modes">好みを採る <b>Capture</b>、作る <b>Apply</b>、感想から育てる <b>Refine</b>、点検する <b>Audit</b></p>
+  </section>
+
+  <section class="panel" aria-label="テイスト7軸の例">
+    <div class="panel-head">
+      <h2>テイスト7軸</h2>
+      <span>例：架空の書店のプロファイル</span>
+    </div>
+    <div class="scale" aria-hidden="true"><span></span><div class="nums"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>
+    <div id="rows"></div>
+    <div class="legend">
+      <span><i class="ring"></i>ありがちな既定値</span>
+      <span><i class="dot"></i>プロファイルの値</span>
+    </div>
+  </section>
+</main>
+<script>
+// [ラベル, 英名, ありがちな既定値, プロファイルの値(examples/profile-example.md)]
+const AXES = [
+  ["密度", "density", 3, 2],
+  ["温度", "temperature", 3, 4],
+  ["コントラスト", "contrast", 3, 3],
+  ["形状", "geometry", 4, 2],
+  ["装飾量", "ornament", 3, 2],
+  ["動き", "motion", 3, 1],
+  ["声", "voice", 3, 2],
+];
+const pos = v => ((v - 1) / 4 * 100) + "%";
+document.getElementById("rows").innerHTML = AXES.map(([ja, en, d, v]) => {
+  const ticks = [1,2,3,4,5].map(n => `<i class="tick" style="left:${pos(n)}"></i>`).join("");
+  const lo = Math.min(d, v), hi = Math.max(d, v);
+  const shift = d === v ? "" : `<i class="shift" style="left:${pos(lo)};width:calc(${pos(hi)} - ${pos(lo)})"></i>`;
+  return `<div class="row"><div class="label">${ja}<small>${en}</small></div>
+    <div class="track">${ticks}${shift}<i class="ring" style="left:${pos(d)}"></i><i class="dot" style="left:${pos(v)}"></i></div></div>`;
+}).join("");
+</script>
+</body>
+</html>
