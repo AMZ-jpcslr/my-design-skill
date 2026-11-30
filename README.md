@@ -26,12 +26,13 @@ AIっぽさを消すだけでなく、**自分の好み・ブランドに合わ�
 
 プロファイルの置き場所:
 
-- プロファイルは**プロジェクトごとに1つ**で、プロジェクト同士は混ざりません: `<project>/.design-taste/profile.md`
-- それがなければ `<project>/DESIGN.md`(Google Stitch の共通形式)を使います
+- プロファイルは**作るものごとに1つ**で、互いに混ざりません。Webサイト、ポートフォリオ、README の画像など用途は問いません
+- 置き場所は作るもののフォルダの `.design-taste/profile.md`(または `DESIGN.md`)。作業中のファイルからいちばん近いものが使われます
+  - 例: `site/.design-taste/profile.md` と `assets/readme-hero/.design-taste/profile.md` は別々のプロファイル
 - 過去のプロファイルを出発点にするときはコピーして始めます。コピーなので、その後はそれぞれ別に育ちます
 
 ```bash
-python design-taste/scripts/new_profile.py                                  # 空のプロファイルを作る
+python design-taste/scripts/new_profile.py --project assets/readme-hero      # そのフォルダ専用の空のプロファイルを作る
 python design-taste/scripts/new_profile.py --from ../shop/.design-taste/profile.md  # 別プロジェクトからコピー
 python design-taste/scripts/new_profile.py --save-template mine             # ひな形として ~/.design-taste/templates/ に保存
 python design-taste/scripts/new_profile.py --from-template mine             # ひな形からコピー

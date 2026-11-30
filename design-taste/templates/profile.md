@@ -1,6 +1,6 @@
 ---
 # ── 機械が読む部分(scripts/check_profile.py が使う) ──
-name: ""                # このプロジェクトのプロファイル名(例: Acme コーポレートサイト)
+name: ""                # このプロジェクトのプロファイル名(例: Acme コーポレートサイト / README のヒーロー画像)
 scope: brand            # brand(ブランドの規定に従う)| personal(作り手の好みで決めてよい)。どちらでもこのプロジェクト専用
 updated: 2026-01-01
 

@@ -63,6 +63,16 @@ class ProjectIsolationTest(unittest.TestCase):
         (self.a / "DESIGN.md").write_text(FOREIGN.read_text(encoding="utf-8"), encoding="utf-8")
         self.assertEqual(taste_lib.find_project_profile(self.a), self.a / ".design-taste" / "profile.md")
 
+    def test_nested_deliverables_are_separate(self):
+        """同じリポジトリの中でも、README の画像用とサイト用は別のプロファイルになる。"""
+        (self.a / ".design-taste").mkdir()
+        (self.a / ".design-taste" / "profile.md").write_text(PROFILE.read_text(encoding="utf-8"), encoding="utf-8")
+        hero = self.a / "assets" / "readme-hero"
+        (hero / ".design-taste").mkdir(parents=True)
+        (hero / ".design-taste" / "profile.md").write_text("---\nname: hero\n---\n", encoding="utf-8")
+        self.assertEqual(taste_lib.find_project_profile(hero / "hero.html"), hero / ".design-taste" / "profile.md")
+        self.assertEqual(taste_lib.find_project_profile(self.a / "src" / "pages"), self.a / ".design-taste" / "profile.md")
+
     def test_project_without_profile_does_not_fall_back_to_home(self):
         self.assertIsNone(taste_lib.find_project_profile(self.b))
 
@@ -105,6 +115,14 @@ class NewProfileTest(unittest.TestCase):
         proc = self.np(cwd=self.a)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertTrue((self.a / ".design-taste" / "profile.md").is_file())
+
+    def test_profile_for_a_subfolder_deliverable(self):
+        self.np(cwd=self.a)
+        hero = self.a / "assets" / "readme-hero"
+        hero.mkdir(parents=True)
+        proc = self.np("--project", str(hero), cwd=self.a)
+        self.assertEqual(proc.returncode, 0, proc.stderr)  # 親に profile があっても別に作れる
+        self.assertTrue((hero / ".design-taste" / "profile.md").is_file())
 
     def test_copy_is_independent(self):
         self.np("--from", str(PROFILE), cwd=self.a)

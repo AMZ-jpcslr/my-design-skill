@@ -239,10 +239,13 @@ def _normalize(data: dict) -> dict:
 PROFILE_REL = Path(".design-taste") / "profile.md"
 
 
-def project_root(start: str | Path) -> Path | None:
-    """start から上にたどり、.git か .design-taste のあるフォルダをプロジェクトのルートとして返す。
+def find_project_profile(start: str | Path) -> Path | None:
+    """そのプロジェクトのプロファイルを1つだけ返す。プロジェクト同士、また個人のファイルとは混ぜない。
 
-    ホームフォルダ(~)とその上には出ない。~/.design-taste は個人のひな形置き場で、プロジェクトではないため。
+    作業中のフォルダから上にたどり、いちばん近いフォルダの
+    1. .design-taste/profile.md
+    2. なければ DESIGN.md
+    を返す。.git のあるフォルダ(リポジトリのルート)より上と、ホームフォルダには出ない(~/.design-taste/ は読まない)。
     """
     p = Path(start).resolve()
     if p.is_file() or not p.exists():
@@ -251,24 +254,11 @@ def project_root(start: str | Path) -> Path | None:
     for d in [p, *p.parents]:
         if d == home or d == d.parent:
             return None
-        if (d / ".git").exists() or (d / ".design-taste").is_dir() or (d / "DESIGN.md").is_file():
-            return d
-    return None
-
-
-def find_project_profile(start: str | Path) -> Path | None:
-    """そのプロジェクトのプロファイルを1つだけ返す。プロジェクト同士、また個人のファイルとは混ぜない。
-
-    1. <ルート>/.design-taste/profile.md
-    2. なければ <ルート>/DESIGN.md
-    どちらもなければ None(ホームの ~/.design-taste/ は読まない)。
-    """
-    root = project_root(start)
-    if root is None:
-        return None
-    for cand in (root / PROFILE_REL, root / "DESIGN.md"):
-        if cand.is_file():
-            return cand
+        for cand in (d / PROFILE_REL, d / "DESIGN.md"):
+            if cand.is_file():
+                return cand
+        if (d / ".git").exists():
+            return None  # リポジトリの外には出ない
     return None
 
 

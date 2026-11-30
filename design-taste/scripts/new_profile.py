@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""プロジェクトに、そのプロジェクト専用のプロファイルを作る。
+"""作るもの(Webサイト、ポートフォリオ、README の画像など)専用のプロファイルを作る。
 
-プロファイルはプロジェクトごとに独立している。あるプロジェクトの好みが別のプロジェクトに混ざることはない。
+プロファイルは作るものごとに独立している。ある制作物の好みが別の制作物に混ざることはない。
 過去に作ったプロファイルを出発点にしたいときは、ひな形として**コピー**する(リンクではないので、
 コピーした後に片方を育てても、もう片方は変わらない)。
 
 使い方:
-  python new_profile.py                         # 今のプロジェクトに空のプロファイルを作る
+  python new_profile.py                         # 今のフォルダに空のプロファイルを作る
+  python new_profile.py --project assets/readme-hero   # そのフォルダ専用のプロファイルを作る
   python new_profile.py --from ../shop/.design-taste/profile.md   # 別のプロジェクトのものをコピーして始める
   python new_profile.py --from-template minimal  # ~/.design-taste/templates/minimal.md をコピーして始める
   python new_profile.py --save-template minimal  # 今のプロジェクトのプロファイルをひな形として保存する
   python new_profile.py --list                   # 保存してあるひな形を一覧する
 
-作る場所: <プロジェクトのルート>/.design-taste/profile.md
-(ルートは .git / .design-taste / DESIGN.md のあるフォルダ。見つからなければ今のフォルダ)
+作る場所: <--project のフォルダ(既定: 今のフォルダ)>/.design-taste/profile.md
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from taste_lib import PROFILE_REL, force_utf8, project_root  # noqa: E402
+from taste_lib import PROFILE_REL, find_project_profile, force_utf8  # noqa: E402
 
 BLANK = HERE.parent / "templates" / "profile.md"
 
@@ -54,7 +54,7 @@ def main():
     src.add_argument("--from-template", help="~/.design-taste/templates/<名前>.md をコピー元にする")
     src.add_argument("--save-template", metavar="NAME", help="このプロジェクトのプロファイルをひな形として保存する")
     src.add_argument("--list", action="store_true", help="保存してあるひな形を一覧する")
-    ap.add_argument("--project", default=".", help="プロジェクトのフォルダ(既定: 今のフォルダ)")
+    ap.add_argument("--project", default=".", help="作るもののフォルダ(既定: 今のフォルダ)")
     ap.add_argument("--force", action="store_true", help="既にあっても上書きする")
     args = ap.parse_args()
 
@@ -67,13 +67,14 @@ def main():
             print(f"{p.stem:<20} {name.group(1) if name else ''}")
         return
 
-    root = project_root(args.project) or Path(args.project).resolve()
-    target = root / PROFILE_REL
+    target = Path(args.project).resolve() / PROFILE_REL
 
     if args.save_template:
-        if not target.is_file():
-            print(f"{target} がありません", file=sys.stderr)
+        found = find_project_profile(args.project)
+        if found is None or found.name != "profile.md":
+            print(f"{args.project} から使われる profile.md がありません", file=sys.stderr)
             sys.exit(2)
+        target = found
         out = templates_dir() / f"{args.save_template}.md"
         if out.exists() and not args.force:
             print(f"{out} は既にあります。上書きするなら --force", file=sys.stderr)

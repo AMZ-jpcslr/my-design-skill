@@ -92,7 +92,7 @@ python scripts/design_md.py export --profile .design-taste/profile.md --out DESI
 テイスト軸や禁止パターンなど DESIGN.md にない項目は、本文の HTML コメントに入るので、取り込み直しても失われない。
 
 
-1. `python scripts/new_profile.py` で `<プロジェクトルート>/.design-taste/profile.md` を作って埋める。**保存先は常に今のプロジェクト。** 別のプロジェクトや `~/` には書かない。
+1. `python scripts/new_profile.py --project <作るもののフォルダ>` で `<フォルダ>/.design-taste/profile.md` を作って埋める。**作るものごとに別のファイル**にする(例: `site/`、`portfolio/`、`assets/readme-hero/`)。別のプロファイルや `~/` には書かない。
    - 過去のプロファイルを出発点にするなら `--from <別プロジェクトの profile.md>`、保存済みのひな形なら `--from-template <名前>`(`--list` で一覧)。どちらもコピーで、元のファイルとはつながらない。
    - 他のプロジェクトでも使い回したい好みができたら、`--save-template <名前>` で `~/.design-taste/templates/` にひな形として保存できる。ひな形は新しいプロジェクトを始めるときにコピーされるだけで、自動では読まれない。
 2. 埋めた内容を5行程度で要約してユーザーに見せ、違うところを聞く。
