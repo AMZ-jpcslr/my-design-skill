@@ -152,6 +152,7 @@ def _key(msg: str) -> str:
     m = re.sub(r"^\S+?:\d+\s+", "", msg)
     m = re.sub(r"^\S+\s{2}", "", m)
     m = re.sub(r"(ページ幅|右端) \d+px", r"\1", m)
+    m = re.sub(r"「[^」]*」", "「」", m)  # 文言を直した要素の、前からある問題も同じものとみなす
     return m
 
 
