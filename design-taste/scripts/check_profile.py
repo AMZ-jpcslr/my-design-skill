@@ -21,6 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from taste_lib import (  # noqa: E402
     COLOR_RE,
     GENERIC_FONTS,
+    SYSTEM_FALLBACK_FONTS,
+    collect_custom_properties,
+    resolve_vars,
     IGNORED_COLOR_WORDS,
     delta_e,
     iter_declarations,
@@ -53,17 +56,22 @@ def check(profile: dict, files, tolerance: float):
     allowed_fonts = {str(v).strip().strip("\"'").lower() for v in profile.get("fonts", {}).values() if v}
     allowed_fonts |= {str(v).lower() for v in profile.get("allowed_fonts", []) or []}
     allowed_radius = [float(r) for r in profile.get("radius", []) if isinstance(r, (int, float))]
+    fallback_fonts = {str(v).strip().strip("\"'").lower() for v in profile.get("fallback_fonts", []) or []}
     banned = [str(b) for b in profile.get("banned_patterns", []) if b]
+    # CSS 変数は渡された全ファイルの定義から解決する(style.css で定義し index.html で使う、などに対応)
+    custom_props = collect_custom_properties(files)
 
     for f in files:
         path = Path(f)
         text = path.read_text(encoding="utf-8", errors="replace")
-        rules: dict[str, dict[str, str]] = {}
+        rules: dict[int, dict] = {}
         shadow_count, gradient_count = 0, 0
 
-        for selector, prop, value, line in iter_declarations(path):
+        for selector, prop, value, line, rule_id in iter_declarations(path, with_rule=True):
             loc = f"{path.name}:{line}"
-            rules.setdefault(f"{selector}@{line}", {})[prop] = value
+            # ルール単位の判定用。キーはルールの開始位置(宣言ごとに行が違う複数行 CSS でも1つにまとまる)
+            entry = rules.setdefault(rule_id, {"selector": selector, "line": line, "decls": {}})
+            entry["decls"][prop] = value
 
             # 色
             if palette:
@@ -82,28 +90,40 @@ def check(profile: dict, files, tolerance: float):
                             f"{loc}  色 {to_hex(c)} はパレット外(最も近いのは {role} {to_hex(palette[role])}、色差 {best:.1f})  [{prop}]"
                         )
 
-            # 書体
+            # 書体(CSS 変数は定義をたどって解決してから判定する)
             if prop == "font-family" and allowed_fonts:
-                for name in split_font_stack(value):
-                    low = name.lower()
-                    if low.startswith("var(") or low in GENERIC_FONTS or low in allowed_fonts:
-                        continue
-                    errors.append(f"{loc}  書体「{name}」はプロファイルにない  [{selector}]")
+                for resolved in resolve_vars(value, custom_props):
+                    via = f"(var 経由: {value})" if resolved != value else ""
+                    stack = split_font_stack(resolved)
+                    for i, name in enumerate(stack):
+                        low = name.lower()
+                        if low.startswith("unresolved("):
+                            warns.append(f"{loc}  変数 {low[11:].rstrip(')')} の定義が見つからず、書体を判定できない  [{selector}]")
+                            continue
+                        if low in GENERIC_FONTS or low in allowed_fonts:
+                            continue
+                        if i > 0 and (low in SYSTEM_FALLBACK_FONTS or low in fallback_fonts):
+                            continue  # 2番目以降の OS 標準書体は保険なので許可
+                        errors.append(f"{loc}  書体「{name}」はプロファイルにない{via}  [{selector}]")
 
-            # 角丸
+            # 角丸(CSS 変数は解決してから判定する)
             if prop.startswith("border") and prop.endswith("radius") and allowed_radius:
-                for part in value.split():
-                    if part.startswith("var(") or part == "/":
-                        continue
-                    if part.endswith("%"):
-                        if max(allowed_radius) < 999:
-                            warns.append(f"{loc}  角丸 {part}(円形)。プロファイルに 999 がない")
-                        continue
-                    px = to_px(part)
-                    if px is None:
-                        continue
-                    if not any(abs(px - r) < 0.5 or (r >= 999 and px >= 100) for r in allowed_radius):
-                        errors.append(f"{loc}  角丸 {px:g}px はプロファイル外(許可: {', '.join(f'{r:g}' for r in allowed_radius)})")
+                for resolved in resolve_vars(value, custom_props):
+                    via = f"(var 経由: {value})" if resolved != value else ""
+                    for part in resolved.split():
+                        if part.startswith(("var(", "unresolved(", "calc(")) or part == "/":
+                            continue
+                        if part.endswith("%"):
+                            if max(allowed_radius) < 999:
+                                warns.append(f"{loc}  角丸 {part}(円形)。プロファイルに 999 がない")
+                            continue
+                        px = to_px(part)
+                        if px is None:
+                            continue
+                        if not any(abs(px - r) < 0.5 or (r >= 999 and px >= 100) for r in allowed_radius):
+                            errors.append(
+                                f"{loc}  角丸 {px:g}px はプロファイル外{via}(許可: {', '.join(f'{r:g}' for r in allowed_radius)})"
+                            )
 
             # anti-slop: 宣言単位
             if prop == "box-shadow" and value != "none":
@@ -114,10 +134,10 @@ def check(profile: dict, files, tolerance: float):
                 gradient_count += 1
 
         # anti-slop: ルール単位
-        for key, decls in rules.items():
-            sel, _, line = key.rpartition("@")
-            if decls.get("text-transform") == "uppercase" and "letter-spacing" in decls:
-                warns.append(f"{path.name}:{line}  全大文字+字間の eyebrow ラベル  [{sel}]")
+        for entry in rules.values():
+            decls = entry["decls"]
+            if decls.get("text-transform", "").strip().lower() == "uppercase" and "letter-spacing" in decls:
+                warns.append(f"{path.name}:{entry['line']}  全大文字+字間の eyebrow ラベル  [{entry['selector']}]")
 
         if shadow_count >= 4:
             warns.append(f"{path.name}  box-shadow が {shadow_count} 箇所。全カードに同じ影になっていないか")

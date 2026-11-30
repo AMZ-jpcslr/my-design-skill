@@ -265,15 +265,86 @@ def line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, max(offset, 0)) + 1
 
 
-def iter_declarations(path: Path):
-    """(selector, property, value, line) を順に返す。"""
+def iter_declarations(path: Path, with_rule: bool = False):
+    """(selector, property, value, line) を順に返す。
+
+    with_rule=True のときは末尾にルールの識別子(ファイル内の開始オフセット)を足した5要素を返す。
+    同じルールの宣言を束ねるときは行番号ではなくこれを使う(複数行の CSS では宣言ごとに行が違うため)。
+    """
     for full, css, base in css_chunks(path):
         css_nc = re.sub(r"/\*.*?\*/", lambda m: " " * len(m.group(0)), css, flags=re.S)
         for rule in RULE_RE.finditer(css_nc):
             selector = rule.group(1).strip().split("\n")[-1].strip()
+            rule_id = base + rule.start(2)
             for decl in DECL_RE.finditer(rule.group(2)):
                 offset = base + rule.start(2) + decl.start()
-                yield selector, decl.group(1).lower(), decl.group(2).strip(), line_of(full, offset)
+                item = (selector, decl.group(1).lower(), decl.group(2).strip(), line_of(full, offset))
+                yield (*item, rule_id) if with_rule else item
+
+
+# ---------------------------------------------------------------- css variables
+
+VAR_RE = re.compile(r"var\(\s*(--[A-Za-z0-9_-]+)\s*(?:,\s*([^()]*(?:\([^()]*\)[^()]*)*))?\)")
+MAX_VARIANTS = 16
+
+
+def collect_custom_properties(paths) -> dict:
+    """全ファイルの CSS 変数の定義を {名前: [値, ...]} で集める。
+
+    ダークモードやメディアクエリで再定義されることがあるので、値は全部残す。
+    """
+    props: dict[str, list[str]] = {}
+    for p in paths:
+        for _sel, prop, value, _line in iter_declarations(Path(p)):
+            if prop.startswith("--"):
+                vals = props.setdefault(prop, [])
+                if value not in vals:
+                    vals.append(value)
+    return props
+
+
+def resolve_vars(value: str, props: dict, _depth: int = 0) -> list[str]:
+    """value の中の var(--x) を定義で置き換えた候補を返す。
+
+    定義が複数あれば候補も複数になる。定義がなくフォールバックもない var() はそのまま残す
+    (呼び出し側で「解決できなかった」として扱う)。
+    """
+    m = VAR_RE.search(value)
+    if not m or _depth > 10:
+        return [value]
+    name, fallback = m.group(1), m.group(2)
+    candidates = props.get(name) or ([fallback.strip()] if fallback else [m.group(0).replace("var(", "unresolved(", 1)])
+    out: list[str] = []
+    for cand in candidates:
+        replaced = value[: m.start()] + cand + value[m.end() :]
+        for r in resolve_vars(replaced, props, _depth + 1):
+            if r not in out:
+                out.append(r)
+            if len(out) >= MAX_VARIANTS:
+                return out
+    return out
+
+
+# ---------------------------------------------------------------- fallback fonts
+
+# 書体スタックの2番目以降に置かれる OS 標準書体。プロファイルの書体が読み込めないときの保険なので、
+# フォールバック位置にある限りプロファイル違反にしない(先頭に置いたら通常どおり判定する)。
+SYSTEM_FALLBACK_FONTS = {
+    # 和文(macOS / iOS)
+    "hiragino sans", "hiragino kaku gothic pron", "hiragino kaku gothic pro", "hiragino mincho pron",
+    "hiragino mincho pro", "hiragino maru gothic pron", "ヒラギノ角ゴシック", "ヒラギノ角ゴ pron",
+    "ヒラギノ角ゴ pro w3", "ヒラギノ明朝 pron", "ヒラギノ丸ゴ pron",
+    # 和文(Windows)
+    "yu gothic", "yugothic", "yu gothic ui", "yu mincho", "yumincho", "游ゴシック", "游ゴシック体",
+    "游明朝", "游明朝体", "meiryo", "meiryo ui", "メイリオ", "ms pgothic", "ｍｓ ｐゴシック", "ms gothic",
+    "ms pmincho", "ｍｓ ｐ明朝", "ms mincho",
+    # 和文(Android / Linux)
+    "noto sans cjk jp", "noto serif cjk jp", "source han sans", "source han serif", "droid sans japanese",
+    # 欧文・絵文字
+    "segoe ui", "helvetica neue", "helvetica", "arial", "times new roman", "times", "georgia",
+    "roboto", "menlo", "consolas", "monaco", "courier new",
+    "apple color emoji", "segoe ui emoji", "segoe ui symbol", "noto color emoji",
+}
 
 
 GENERIC_FONTS = {

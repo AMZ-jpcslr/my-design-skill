@@ -35,6 +35,9 @@ fonts:
   body: ""
   latin: ""
 
+fallback_fonts: []      # 書体スタックの2番目以降に置いてよい追加の書体。例: ["BIZ UDPGothic"]
+                        # ヒラギノ・游・メイリオ・Segoe UI などの OS 標準書体は書かなくても許可される
+
 radius: []              # 使ってよい角丸(px)。例: [0, 4, 999]
 spacing: []             # 余白スケール(px)。例: [4, 8, 12, 16, 24, 32, 48]
 shadows: ""             # none / subtle / 自由記述

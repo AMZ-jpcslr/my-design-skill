@@ -44,7 +44,7 @@ Quick Capture(`references/capture.md` の3問)だけ聞き、答えがなけれ�
 ### Apply(プロファイルを適用して作る)
 1. プロファイルを**今回のデザイントークン**(CSS変数)に変換する。プロファイル外の色・書体を足すなら理由を言う。
 2. 短い設計メモ(色・書体・レイアウト・今回のシグネチャー)を書き、プロファイルの Don't と anti-slop リストに照らしてから実装する。
-3. 実装後、`scripts/check_profile.py` でプロファイル準拠をチェックし、違反を直す。可能ならスクリーンショットを撮って目でも確認する。
+3. 実装後、`scripts/check_profile.py` でプロファイル準拠を、`scripts/render_check.py` で 360px のはみ出しとコントラストをチェックし、違反を直す。可能ならスクリーンショットを撮って目でも確認する。
 4. 最後に「プロファイルのどの項目をどう使ったか」を1〜3行で伝える。ユーザーが修正の言葉を選びやすくなる。
 
 ### Refine(フィードバックから学ぶ)
@@ -76,7 +76,8 @@ design-taste/
 ├── scripts/
 │   ├── extract_tokens.py       CSS/HTML から色・書体・角丸・余白を集計
 │   ├── make_probe.py           好みテスト(Probe)HTML を生成
-│   └── check_profile.py        生成物のプロファイル準拠チェック
+│   ├── check_profile.py        生成物のプロファイル準拠チェック
+│   └── render_check.py         描画して 360px のはみ出しとコントラストをチェック
 └── examples/
     └── profile-example.md      記入例
 ```

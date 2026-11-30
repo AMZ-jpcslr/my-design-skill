@@ -59,10 +59,21 @@ python scripts/check_profile.py --profile .design-taste/profile.md output.html [
 
 検出するもの:
 - プロファイルのパレットにない色(近似色は許容。閾値は `--tolerance`)
-- プロファイルにない font-family
-- プロファイルの角丸リストにない border-radius
+- プロファイルにない font-family(CSS 変数 `var(--font-…)` は定義をたどって判定。スタックの2番目以降にある OS 標準書体(ヒラギノ・游・メイリオ・Segoe UI 等)と、プロファイルの `fallback_fonts` は許可)
+- プロファイルの角丸リストにない border-radius(`var(--radius-…)` も解決して判定)
 - プロファイルの `banned_patterns` に一致する記述(例: `linear-gradient`、`→`)
 - anti-slop の典型的な記述(eyebrow 用の `text-transform: uppercase` + `letter-spacing` 等)を警告として
+
+続けて、ブラウザで描画して品質の床を確かめる(Chrome / Edge / Chromium のどれかが必要。外部ライブラリは不要)。
+
+```bash
+python scripts/render_check.py output.html
+```
+
+- 幅 360px で横にはみ出していないか(はみ出している要素を挙げる)
+- 文字と背景のコントラスト比が WCAG AA(本文 4.5:1、大きい文字 3:1)を満たすか
+- 背景が画像やグラデーションの文字は計算できないので WARN になる。そこは目で見る
+- ブラウザが見つからなければ終了コード 2 で止まる。その場合はスクリーンショットで代用する
 
 スクリプトは見た目の良し悪しは判断しない。可能ならスクリーンショットを撮り、次を目で確認する。
 - 一目見て、プロファイルの「らしさ」の形容詞に当てはまるか
