@@ -34,6 +34,7 @@ from taste_lib import (  # noqa: E402
     load_profile,
     find_project_profile,
     parse_color,
+    profile_for_page,
     split_font_stack,
     to_hex,
     to_px,
@@ -161,6 +162,22 @@ def check(profile: dict, files, tolerance: float):
     return errors, warns
 
 
+def check_pages(profile: dict, profile_path, files, tolerance: float):
+    """画面ごとの使い分け(screens)を反映してチェックする。HTML ごとにその画面の設定を足し、CSS は一緒に渡す。"""
+    pages = [f for f in files if Path(f).suffix.lower() in (".html", ".htm")]
+    styles = [f for f in files if f not in pages]
+    if not profile.get("screens") or not pages:
+        return check(profile, files, tolerance)
+    errors, warns = [], []
+    for page in pages:
+        eff = profile_for_page(profile, profile_path, page)
+        e, w = check(eff, styles + [page], tolerance)
+        tag = f"(画面: {eff['_screen']})" if eff.get("_screen") else ""
+        errors += [x + tag for x in e]
+        warns += [x + tag for x in w]
+    return errors, warns
+
+
 def main():
     force_utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -178,7 +195,7 @@ def main():
         )
         sys.exit(2)
     profile = load_profile(path)
-    errors, warns = check(profile, args.files, args.tolerance)
+    errors, warns = check_pages(profile, path, args.files, args.tolerance)
 
     # 同じ指摘の重複を除く
     errors = list(dict.fromkeys(errors))

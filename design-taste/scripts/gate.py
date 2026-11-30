@@ -215,7 +215,7 @@ def run_all_plain(pages: list[Path], styles: list[Path], cwd: Path, widths: list
         if profile_path is None:
             continue
         group_styles = [s for s in styles if find_project_profile(s) in (profile_path, None)]
-        e, w = check_profile.check(load_profile(profile_path), [str(p) for p in group_styles + group], 6.0)
+        e, w = check_profile.check_pages(load_profile(profile_path), profile_path, [str(p) for p in group_styles + group], 6.0)
         errors += [f"[プロファイル] {x}" for x in dict.fromkeys(e)]
         warns += [f"[プロファイル] {x}" for x in dict.fromkeys(w)]
     return errors, warns, notes
@@ -268,9 +268,10 @@ def run_all(pages: list[Path], styles: list[Path], cwd: Path, widths: list[int],
             group_styles = [s for s in styles if find_project_profile(s) in (profile_path, None)]
             try:
                 prof = load_profile(profile_path)
-                e, w = check_profile.check(prof, [str(p) for p in group_styles + group], 6.0)
+                e, w = check_profile.check_pages(prof, profile_path, [str(p) for p in group_styles + group], 6.0)
                 before_files = base.files(group_styles + group)
-                be, bw = check_profile.check(prof, [str(p) for p in before_files], 6.0) if before_files else ([], [])
+                be, bw = (check_profile.check_pages(prof, profile_path, [str(p) for p in before_files], 6.0)
+                          if before_files else ([], []))
                 e, kept = new_only(list(dict.fromkeys(e)), list(dict.fromkeys(be)))
                 pre_existing += kept
                 w, _ = new_only(list(dict.fromkeys(w)), list(dict.fromkeys(bw)))
