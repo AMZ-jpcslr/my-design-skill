@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme-hero/hero-dark.png">
-  <img alt="design-taste: 好みとブランドに、合わせ込む。テイスト7軸の既定値をプロファイルの値へずらす図" src="assets/readme-hero/hero-light.png">
+  <img alt="design-taste: 好みに、合わせ込む。テイスト7軸を既定値から作者の好みの値へずらした図" src="assets/readme-hero/hero-light.png">
 </picture>
 
 AIっぽさを消すだけでなく、**自分の好み・ブランドに合わせ込む**ためのデザインスキル `design-taste` の開発リポジトリです。

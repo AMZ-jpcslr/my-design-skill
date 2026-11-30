@@ -6,166 +6,142 @@
 <title>design-taste README hero</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
+/* 個人プロファイル(~/.design-taste/profile.md)から今回決めたトークン。
+   colors / fonts は「作るたびに決める」なので、軸の値から導いた。 */
 :root {
-  --color-bg: #F4F5F7;
-  --color-surface: #FFFFFF;
-  --color-text: #1C1F24;
-  --color-muted: #5B636E;
-  --color-accent: #1E6B58;
-  --color-border: #C9CED6;
-  --font-latin: "IBM Plex Sans", "IBM Plex Sans JP", sans-serif;
-  --font-body: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
-  --radius-0: 0;
+  --color-bg: #FBEFE2;       /* temperature 4: 真っ白より少し暖色 */
+  --color-text: #2B1810;
+  --color-muted: #5E4636;
+  --color-shape: #C9381D;    /* シグネチャーの巨大な円。白文字が 4.5:1 を超える朱 */
+  --color-on-shape: #FFFFFF;
+  --color-band: #F0AE32;     /* 黄土の帯。円と同じ「色面」の仲間 */
+  --color-on-band: #2B1810;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --radius-m: 16px;          /* geometry 4: 少し丸める */
   --radius-dot: 999px;
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
-  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
+  --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+  --space-6: 32px; --space-7: 48px; --space-8: 64px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-bg: #15181D; --color-surface: #1D2128; --color-text: #E6E8EB;
-    --color-muted: #9AA2AD; --color-accent: #6FCFAE; --color-border: #3A404A;
+    --color-bg: #1F1510; --color-text: #FBEDE0; --color-muted: #D9C3B2;
+    --color-shape: #C9381D; --color-band: #E9A42A;
   }
 }
 :root[data-theme="dark"] {
-  --color-bg: #15181D; --color-surface: #1D2128; --color-text: #E6E8EB;
-  --color-muted: #9AA2AD; --color-accent: #6FCFAE; --color-border: #3A404A;
+  --color-bg: #1F1510; --color-text: #FBEDE0; --color-muted: #D9C3B2;
+  --color-shape: #C9381D; --color-band: #E9A42A;
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { background: var(--color-bg); }
 body {
-  color: var(--color-text);
-  font-family: var(--font-body);
-  line-break: strict;
-  -webkit-font-smoothing: antialiased;
+  color: var(--color-text); font-family: var(--font-body);
+  line-break: strict; -webkit-font-smoothing: antialiased;
 }
 .hero {
-  width: 1280px; max-width: 100%; min-height: 640px;
-  margin: 0 auto;
-  padding: var(--space-8);
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8);
+  position: relative; overflow: hidden;
+  width: 1280px; max-width: 100%; min-height: 640px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center;
+  padding: var(--space-8) var(--space-8) 120px;
 }
-.intro { flex: 1 1 480px; min-width: 0; }
-.name {
-  font-family: var(--font-latin); font-weight: 600; font-size: 22px;
-  color: var(--color-text);
-}
+.intro { position: relative; z-index: 1; flex: 1 1 520px; min-width: 0; }
+.name { font-weight: 700; font-size: 24px; letter-spacing: 0.02em; }
 h1 {
-  margin-top: var(--space-5);
-  font-size: 60px; line-height: 1.32; font-weight: 600;
-  font-feature-settings: "palt"; letter-spacing: 0.01em;
+  margin-top: var(--space-4);
+  font-size: 104px; line-height: 1.14; font-weight: 900;
+  font-feature-settings: "palt"; letter-spacing: -0.01em;
 }
 .lead {
-  margin-top: var(--space-5); max-width: 26em;
-  font-size: 19px; line-height: 1.85; color: var(--color-muted);
+  margin-top: var(--space-6); max-width: 24em;
+  font-size: 20px; line-height: 1.8; font-weight: 500; color: var(--color-muted);
+  word-break: auto-phrase;
 }
-.modes {
-  margin-top: var(--space-6);
-  font-size: 15px; line-height: 1.7; color: var(--color-muted);
-}
-.modes b { font-family: var(--font-latin); font-weight: 600; color: var(--color-text); }
 
-.panel {
-  flex: 0 1 560px; min-width: 0;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-0);
-  padding: var(--space-6) var(--space-6) var(--space-5);
+/* 帯: 左端からはみ出す黄土の色面 */
+.band {
+  position: absolute; left: 0; bottom: 40px; z-index: 1;
+  padding: var(--space-3) var(--space-6) var(--space-3) var(--space-8);
+  background: var(--color-band); color: var(--color-on-band);
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+  font-size: 18px; font-weight: 700;
 }
-.panel-head {
-  display: flex; justify-content: space-between; align-items: baseline;
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+.band span { font-weight: 500; }
+
+/* シグネチャー: 画面からはみ出す巨大な円 + その上に7軸 */
+.disc {
+  position: absolute; width: 820px; height: 820px; left: 680px; top: -90px;
+  border-radius: var(--radius-dot); background: var(--color-shape);
 }
-.panel-head h2 { font-size: 17px; font-weight: 600; }
-.panel-head span { font-size: 14px; color: var(--color-muted); }
-.scale, .row { display: grid; grid-template-columns: 120px 1fr; align-items: center; }
-.scale { padding: var(--space-3) 0 var(--space-1); }
-.scale .nums {
-  display: flex; justify-content: space-between;
-  font-family: var(--font-latin); font-size: 13px; color: var(--color-muted);
-  margin: 0 -4px;
+.axes {
+  position: relative; z-index: 1; flex: 0 1 420px; min-width: 0;
+  margin-left: auto; margin-right: -8px;
+  color: var(--color-on-shape);
+  background: var(--color-shape); /* 円と同色。文字の背景を描画チェックが正しく測れるように */
 }
-.row { height: 44px; }
-.label { font-size: 16px; font-weight: 600; line-height: 1.3; }
-.label small {
-  display: block; font-family: var(--font-latin); font-weight: 400;
-  font-size: 12px; color: var(--color-muted);
-}
+.axes h2 { font-size: 26px; font-weight: 900; }
+.axes .note { margin-top: var(--space-2); font-size: 15px; font-weight: 500; }
+.rows { margin-top: var(--space-5); }
+.row { display: grid; grid-template-columns: 120px 1fr; align-items: center; height: 40px; }
+.label { font-size: 17px; font-weight: 700; }
 .track { position: relative; height: 100%; }
 .track::before {
   content: ""; position: absolute; left: 0; right: 0; top: 50%;
-  border-top: 1px solid var(--color-border);
-}
-.tick {
-  position: absolute; top: calc(50% - 5px); height: 10px;
-  border-left: 1px solid var(--color-border);
+  border-top: 2px solid var(--color-on-shape); opacity: .45;
 }
 .shift {
-  position: absolute; top: calc(50% - 1px); height: 2px;
-  background: var(--color-accent);
+  position: absolute; top: calc(50% - 3px); height: 6px;
+  background: var(--color-on-shape); border-radius: var(--radius-dot);
 }
 .ring, .dot {
-  position: absolute; top: 50%; width: 16px; height: 16px;
-  margin: -8px 0 0 -8px; border-radius: var(--radius-dot);
+  position: absolute; top: 50%; border-radius: var(--radius-dot);
 }
-.ring { border: 2px solid var(--color-muted); background: var(--color-surface); }
-.dot { background: var(--color-accent); width: 12px; height: 12px; margin: -6px 0 0 -6px; }
-.legend {
-  display: flex; gap: var(--space-5); margin-top: var(--space-4);
-  padding-top: var(--space-4); border-top: 1px solid var(--color-border);
-  font-size: 14px; color: var(--color-muted);
-}
+.ring { width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--color-on-shape); background: var(--color-shape); }
+.dot { width: 22px; height: 22px; margin: -11px 0 0 -11px; background: var(--color-on-shape); }
+.legend { display: flex; gap: var(--space-5); margin-top: var(--space-4); font-size: 15px; font-weight: 500; }
 .legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
-.legend .ring, .legend .dot { position: static; margin: 0; width: 12px; height: 12px; }
-@media (max-width: 600px) {
-  .hero { padding: var(--space-5); gap: var(--space-6); }
-  h1 { font-size: 36px; }
-  .scale, .row { grid-template-columns: 88px 1fr; }
+.legend .ring, .legend .dot { position: static; margin: 0; width: 14px; height: 14px; }
+
+@media (max-width: 700px) {
+  .hero { padding: var(--space-6) var(--space-5) 96px; }
+  h1 { font-size: 56px; }
+  .disc { width: 560px; height: 560px; left: -40px; top: auto; bottom: -260px; }
+  .axes { margin: var(--space-7) 0 0; flex-basis: 100%; }
+  .row { grid-template-columns: 96px 1fr; }
 }
 </style>
 </head>
 <body>
 <main class="hero">
+  <div class="disc" aria-hidden="true"></div>
   <section class="intro">
     <p class="name">design-taste</p>
-    <h1>好みとブランドに、<br>合わせ込む。</h1>
-    <p class="lead">AIっぽさを消すだけで終わらせず、あなたの好みを1枚の Taste Profile にして、Claude が作るUIに毎回効かせる Agent Skill です。</p>
-    <p class="modes">好みを採る <b>Capture</b>、作る <b>Apply</b>、感想から育てる <b>Refine</b>、点検する <b>Audit</b></p>
+    <h1>好みに、<br>合わせ込む。</h1>
+    <p class="lead">AIっぽさを消すだけで終わらせず、<br>あなたの好みを Taste Profile にして、<br>Claude が作るUIに毎回効かせる Agent Skill です。</p>
   </section>
-
-  <section class="panel" aria-label="テイスト7軸の例">
-    <div class="panel-head">
-      <h2>テイスト7軸</h2>
-      <span>例：架空の書店のプロファイル</span>
-    </div>
-    <div class="scale" aria-hidden="true"><span></span><div class="nums"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>
-    <div id="rows"></div>
+  <section class="axes" aria-label="テイスト7軸">
+    <h2>テイスト7軸</h2>
+    <p class="note">この画像を作ったプロファイルの値</p>
+    <div class="rows" id="rows"></div>
     <div class="legend">
       <span><i class="ring"></i>ありがちな既定値</span>
-      <span><i class="dot"></i>プロファイルの値</span>
+      <span><i class="dot"></i>私の好み</span>
     </div>
   </section>
+  <p class="band">Capture <span>好みを採る</span>　Apply <span>作る</span>　Refine <span>育てる</span>　Audit <span>点検する</span></p>
 </main>
 <script>
-// [ラベル, 英名, ありがちな既定値, プロファイルの値(examples/profile-example.md)]
+// [ラベル, ありがちな既定値, ~/.design-taste/profile.md の値]
 const AXES = [
-  ["密度", "density", 3, 2],
-  ["温度", "temperature", 3, 4],
-  ["コントラスト", "contrast", 3, 3],
-  ["形状", "geometry", 4, 2],
-  ["装飾量", "ornament", 3, 2],
-  ["動き", "motion", 3, 1],
-  ["声", "voice", 3, 2],
+  ["密度", 3, 2], ["温度", 3, 4], ["コントラスト", 3, 5], ["形状", 4, 4],
+  ["装飾量", 3, 5], ["動き", 3, 5], ["声", 3, 3],
 ];
 const pos = v => ((v - 1) / 4 * 100) + "%";
-document.getElementById("rows").innerHTML = AXES.map(([ja, en, d, v]) => {
-  const ticks = [1,2,3,4,5].map(n => `<i class="tick" style="left:${pos(n)}"></i>`).join("");
+document.getElementById("rows").innerHTML = AXES.map(([ja, d, v]) => {
   const lo = Math.min(d, v), hi = Math.max(d, v);
   const shift = d === v ? "" : `<i class="shift" style="left:${pos(lo)};width:calc(${pos(hi)} - ${pos(lo)})"></i>`;
-  return `<div class="row"><div class="label">${ja}<small>${en}</small></div>
-    <div class="track">${ticks}${shift}<i class="ring" style="left:${pos(d)}"></i><i class="dot" style="left:${pos(v)}"></i></div></div>`;
+  return `<div class="row"><div class="label">${ja}</div><div class="track">${shift}<i class="ring" style="left:${pos(d)}"></i><i class="dot" style="left:${pos(v)}"></i></div></div>`;
 }).join("");
 </script>
 </body>
