@@ -17,7 +17,9 @@ PROFILE = ROOT / "design-taste" / "examples" / "profile-example.md"
 
 sys.path.insert(0, str(SCRIPTS))
 from taste_lib import resolve_vars  # noqa: E402
+import render_check  # noqa: E402
 from render_check import find_browser  # noqa: E402
+from unittest import mock  # noqa: E402
 
 
 def run(script: str, *args: str):
@@ -115,6 +117,51 @@ class RegressionTest(unittest.TestCase):
     def test_off_palette_color(self):
         _, errors, _ = check("off_palette.html")
         self.assertTrue(any("#FF00AA" in e for e in errors), errors)
+
+
+class RenderRetryTest(unittest.TestCase):
+    """ブラウザの初回起動が遅く結果が取れないときに、待ち時間を延ばして再試行すること。"""
+
+    OK = f'<html><pre id="{render_check.MARKER_ID}">{{&quot;width&quot;: 360}}</pre></html>'.encode()
+
+    def _fake(self, outputs):
+        calls = []
+
+        def run(cmd, **kwargs):
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, stdout=outputs[len(calls) - 1], stderr=b"")
+
+        return run, calls
+
+    def test_retries_until_result(self):
+        run, calls = self._fake([b"", b"<html></html>", self.OK])
+        with mock.patch.object(render_check.subprocess, "run", run), mock.patch.object(render_check.time, "sleep"):
+            res = render_check.measure("browser", FIX / "render_clean.html", 360, 800, 60)
+        self.assertEqual(res, {"width": 360})
+        self.assertEqual(len(calls), 3)
+        budgets = [next(a for a in c if a.startswith("--virtual-time-budget")) for c in calls]
+        self.assertEqual(budgets, [f"--virtual-time-budget={n}" for n in (10000, 20000, 30000)])
+        profiles = {next(a for a in c if a.startswith("--user-data-dir")) for c in calls}
+        self.assertEqual(len(profiles), 3)  # 試行ごとに別プロファイル
+
+    def test_gives_up_after_retries(self):
+        run, calls = self._fake([b""] * 3)
+        with mock.patch.object(render_check.subprocess, "run", run), mock.patch.object(render_check.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "3 回試しました"):
+                render_check.measure("browser", FIX / "render_clean.html", 360, 800, 60)
+        self.assertEqual(len(calls), 3)
+
+    def test_timeout_is_retried(self):
+        state = {"n": 0}
+
+        def run(cmd, **kwargs):
+            state["n"] += 1
+            if state["n"] == 1:
+                raise subprocess.TimeoutExpired(cmd, 60)
+            return subprocess.CompletedProcess(cmd, 0, stdout=self.OK, stderr=b"")
+
+        with mock.patch.object(render_check.subprocess, "run", run), mock.patch.object(render_check.time, "sleep"):
+            self.assertEqual(render_check.measure("browser", FIX / "render_clean.html", 360, 800, 60), {"width": 360})
 
 
 @unittest.skipUnless(find_browser(None), "Chrome / Edge / Chromium が見つからない")

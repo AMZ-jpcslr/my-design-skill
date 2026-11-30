@@ -12,6 +12,7 @@ check_profile.py はソースを読むだけなので、描画しないと分か
 
 必要なもの: Chrome / Edge / Chromium のどれか(外部の Python ライブラリは不要)。
 見つからないときは --browser か環境変数 CHROME_PATH で場所を指定する。
+ブラウザの初回起動が遅いなどで結果が取れないときは、待ち時間を延ばして自動で再試行する(--retries、既定 3 回)。
 
 結果:
   ERROR  はみ出し / コントラスト不足(終了コード 1)
@@ -28,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 MARKER_ID = "__design_taste_render_check__"
@@ -112,7 +114,9 @@ PROBE_JS = r"""
     pre.textContent = JSON.stringify(out);
     document.body.appendChild(pre);
   };
-  const go = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(run, 300));
+  // Web フォントの読み込みを待つ。ただし読み込みが終わらないページでも 3 秒で計測に進む
+  const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+  const go = () => Promise.race([fontsReady, new Promise(r => setTimeout(r, 3000))]).then(() => setTimeout(run, 300));
   if (document.readyState === "complete") go(); else window.addEventListener("load", go);
 })();
 """
@@ -182,28 +186,53 @@ addEventListener("message", e => {{
 </script></body></html>"""
 
 
-def measure(browser: str, src: Path, width: int, height: int, timeout: int) -> dict:
-    with tempfile.TemporaryDirectory() as tmp:
-        page = Path(tmp) / "page.html"
-        page.write_text(instrument(src), encoding="utf-8")
-        wrapper = Path(tmp) / "wrapper.html"
-        wrapper.write_text(WRAPPER.format(w=width, h=height, marker=MARKER_ID), encoding="utf-8")
-        cmd = [
-            browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-            "--no-default-browser-check", "--disable-background-networking", "--disable-component-update",
-            f"--user-data-dir={Path(tmp) / 'profile'}",
-            f"--window-size={max(width, 800) + 40},{height + 200}", "--virtual-time-budget=10000",
-            "--allow-file-access-from-files", "--dump-dom", wrapper.as_uri(),
-        ]
-        if hasattr(os, "geteuid") and os.geteuid() == 0:
-            cmd.insert(1, "--no-sandbox")  # コンテナで root 実行するときに必要
+def _render_once(browser: str, workdir: Path, wrapper: Path, width: int, height: int, timeout: int, budget_ms: int, attempt: int) -> dict:
+    """ブラウザを1回起動して計測結果を返す。読み取れなければ RuntimeError。"""
+    cmd = [
+        browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+        "--no-default-browser-check", "--disable-background-networking", "--disable-component-update",
+        "--disable-extensions", "--disable-sync",
+        # 試行ごとに新しいプロファイルを使う(前回のプロセスがロックを握っていても影響しない)
+        f"--user-data-dir={workdir / f'profile-{attempt}'}",
+        f"--window-size={max(width, 800) + 40},{height + 200}", f"--virtual-time-budget={budget_ms}",
+        "--allow-file-access-from-files", "--dump-dom", wrapper.as_uri(),
+    ]
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        cmd.insert(1, "--no-sandbox")  # コンテナで root 実行するときに必要
+    try:
         proc = subprocess.run(cmd, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"{timeout} 秒以内に描画が終わりませんでした")
     dom = proc.stdout.decode("utf-8", errors="replace")
     m = re.search(rf'<pre id="{MARKER_ID}">(.*?)</pre>', dom, re.S)
     if not m:
         err = proc.stderr.decode("utf-8", errors="replace").strip().splitlines()[-3:]
-        raise RuntimeError("計測結果を読み取れませんでした。" + (" / ".join(err) if err else ""))
+        raise RuntimeError("計測結果を読み取れませんでした" + (f"({' / '.join(err)})" if err else ""))
     return json.loads(html.unescape(m.group(1)))
+
+
+def measure(browser: str, src: Path, width: int, height: int, timeout: int, retries: int = 3) -> dict:
+    """描画して計測する。ブラウザの初回起動が遅いなどで結果が取れなかったときは、
+    待ち時間(virtual-time-budget)を延ばして最大 retries 回まで試す。"""
+    # Windows ではブラウザの子プロセスが少し遅れて終わり、一時フォルダの削除に失敗することがある。
+    # 削除の失敗で計測を落とさないよう、自前で作って ignore_errors で消す。
+    workdir = Path(tempfile.mkdtemp(prefix="render_check_"))
+    try:
+        page = workdir / "page.html"
+        page.write_text(instrument(src), encoding="utf-8")
+        wrapper = workdir / "wrapper.html"
+        wrapper.write_text(WRAPPER.format(w=width, h=height, marker=MARKER_ID), encoding="utf-8")
+        last_error: RuntimeError | None = None
+        for attempt in range(1, max(1, retries) + 1):
+            try:
+                return _render_once(browser, workdir, wrapper, width, height, timeout, 10000 * attempt, attempt)
+            except RuntimeError as e:
+                last_error = e
+                if attempt < retries:
+                    time.sleep(attempt)  # 1秒、2秒…と間を空けて再試行
+        raise RuntimeError(f"{last_error}。{retries} 回試しました")
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
 
 
 def main():
@@ -213,6 +242,7 @@ def main():
     ap.add_argument("--desktop-width", type=int, default=1280, help="コントラストを調べる幅。既定 1280")
     ap.add_argument("--browser", help="Chrome / Edge / Chromium の実行ファイル")
     ap.add_argument("--timeout", type=int, default=60, help="1回の描画の制限時間(秒)")
+    ap.add_argument("--retries", type=int, default=3, help="結果が取れないときに試す回数。既定 3")
     args = ap.parse_args()
 
     browser = find_browser(args.browser)
@@ -225,9 +255,9 @@ def main():
         src = Path(f)
         name = src.name
         try:
-            mobile = measure(browser, src, args.width, 800, args.timeout)
-            desktop = measure(browser, src, args.desktop_width, 900, args.timeout)
-        except (RuntimeError, subprocess.TimeoutExpired) as e:
+            mobile = measure(browser, src, args.width, 800, args.timeout, args.retries)
+            desktop = measure(browser, src, args.desktop_width, 900, args.timeout, args.retries)
+        except RuntimeError as e:
             errors.append(f"{name}  描画できませんでした: {e}")
             continue
 
