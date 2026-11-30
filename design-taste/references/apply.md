@@ -55,6 +55,8 @@ Don't 照合: プロファイルの Don't と anti-slop.md を見て、該当な
 
 ```bash
 python scripts/check_profile.py --profile .design-taste/profile.md output.html [style.css ...]
+# DESIGN.md もそのまま渡せる
+python scripts/check_profile.py --profile DESIGN.md output.html
 ```
 
 検出するもの:
@@ -65,15 +67,27 @@ python scripts/check_profile.py --profile .design-taste/profile.md output.html [
 - anti-slop の典型的な記述(eyebrow 用の `text-transform: uppercase` + `letter-spacing` 等)を警告として
 
 続けて、ブラウザで描画して品質の床を確かめる(Chrome / Edge / Chromium のどれかが必要。外部ライブラリは不要)。
+**これは省略しない。通るまで完了としない。**
 
 ```bash
-python scripts/render_check.py output.html
+python scripts/gate.py run output.html [style.css ...]
 ```
 
-- 幅 360px で横にはみ出していないか(はみ出している要素を挙げる)
+`gate.py run` は描画チェック(360 / 768 / 1280px)とプロファイルチェックをまとめて走らせる。
+Claude Code では `python scripts/gate.py install` でフックを入れておくと、HTML / CSS を編集したあと作業を終えようとした時点で
+自動で走り、エラーがあれば終了が止まって直す点が返ってくる(3 回止めても直らなければ、残りをユーザーに表示して終わる)。
+エラーの原因がプロファイルや DESIGN.md の方にあると考えたときは、勝手に書き換えずにユーザーに確認する。
+
+描画チェックだけを単独で走らせることもできる。
+
+```bash
+python scripts/render_check.py output.html --width 360,768
+```
+
+- 指定した幅(既定 360px、カンマ区切りで複数)で横にはみ出していないか(はみ出している要素を挙げる)
 - 文字と背景のコントラスト比が WCAG AA(本文 4.5:1、大きい文字 3:1)を満たすか
 - 背景が画像やグラデーションの文字は計算できないので WARN になる。そこは目で見る
-- ブラウザが見つからなければ終了コード 2 で止まる。その場合はスクリーンショットで代用する
+- ブラウザが見つからなければ render_check は終了コード 2 で止まり、gate はその旨を NOTE で伝える。その場合はスクリーンショットで代用し、確認できなかったことをユーザーに伝える
 
 スクリプトは見た目の良し悪しは判断しない。可能ならスクリーンショットを撮り、次を目で確認する。
 - 一目見て、プロファイルの「らしさ」の形容詞に当てはまるか

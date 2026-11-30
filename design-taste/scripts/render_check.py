@@ -8,6 +8,7 @@ check_profile.py はソースを読むだけなので、描画しないと分か
 
 使い方:
   python render_check.py out.html [other.html ...]
+  python render_check.py out.html --width 360,768   # 複数の幅ではみ出しを見る
   python render_check.py out.html --width 375 --browser "C:/Program Files/Google/Chrome/Application/chrome.exe"
 
 必要なもの: Chrome / Edge / Chromium のどれか(外部の Python ライブラリは不要)。
@@ -31,6 +32,9 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from taste_lib import force_utf8  # noqa: E402
 
 MARKER_ID = "__design_taste_render_check__"
 
@@ -235,41 +239,40 @@ def measure(browser: str, src: Path, width: int, height: int, timeout: int, retr
         shutil.rmtree(workdir, ignore_errors=True)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("files", nargs="+")
-    ap.add_argument("--width", type=int, default=360, help="はみ出しを調べる幅。既定 360")
-    ap.add_argument("--desktop-width", type=int, default=1280, help="コントラストを調べる幅。既定 1280")
-    ap.add_argument("--browser", help="Chrome / Edge / Chromium の実行ファイル")
-    ap.add_argument("--timeout", type=int, default=60, help="1回の描画の制限時間(秒)")
-    ap.add_argument("--retries", type=int, default=3, help="結果が取れないときに試す回数。既定 3")
-    args = ap.parse_args()
+def parse_widths(text: str) -> list[int]:
+    widths = []
+    for part in str(text).split(","):
+        part = part.strip()
+        if part:
+            widths.append(int(part))
+    if not widths:
+        raise ValueError("幅の指定が空です")
+    return widths
 
-    browser = find_browser(args.browser)
-    if not browser:
-        print("Chrome / Edge / Chromium が見つかりません。--browser か環境変数 CHROME_PATH で指定してください。", file=sys.stderr)
-        sys.exit(2)
 
+def run_checks(files, browser: str, widths=(360,), desktop_width: int = 1280, timeout: int = 60, retries: int = 3):
+    """files を描画して (errors, warns) を返す。widths の各幅ではみ出し、desktop_width と最初の幅でコントラストを見る。"""
     errors, warns = [], []
-    for f in args.files:
+    for f in files:
         src = Path(f)
         name = src.name
         try:
-            mobile = measure(browser, src, args.width, 800, args.timeout, args.retries)
-            desktop = measure(browser, src, args.desktop_width, 900, args.timeout, args.retries)
+            results = [(w, measure(browser, src, w, 800, timeout, retries)) for w in widths]
+            desktop = measure(browser, src, desktop_width, 900, timeout, retries)
         except RuntimeError as e:
             errors.append(f"{name}  描画できませんでした: {e}")
             continue
 
-        if mobile["width"] != args.width:
-            warns.append(f"{name}  ブラウザの幅が {mobile['width']}px になりました(指定 {args.width}px)。結果は参考値")
-        if mobile["scrollWidth"] > mobile["width"] + 1:
-            where = "、".join(f"{o['el']}(右端 {o['right']}px)" for o in mobile["overflow"]) or "要素を特定できず"
-            errors.append(f"{name}  幅 {mobile['width']}px で横にはみ出し(ページ幅 {mobile['scrollWidth']}px): {where}")
+        for want, res in results:
+            if res["width"] != want:
+                warns.append(f"{name}  ブラウザの幅が {res['width']}px になりました(指定 {want}px)。結果は参考値")
+            if res["scrollWidth"] > res["width"] + 1:
+                where = "、".join(f"{o['el']}(右端 {o['right']}px)" for o in res["overflow"]) or "要素を特定できず"
+                errors.append(f"{name}  幅 {res['width']}px で横にはみ出し(ページ幅 {res['scrollWidth']}px): {where}")
 
-        # コントラストは両方の幅で見て、重複をまとめる
+        # コントラストは PC 幅と最初の(いちばん狭い想定の)幅で見て、重複をまとめる
         seen = set()
-        for label, res in (("PC", desktop), ("スマホ", mobile)):
+        for label, res in (("PC", desktop), ("スマホ", results[0][1])):
             for c in res["contrast"]:
                 key = (c["el"], c["text"], c["ratio"])
                 if key in seen:
@@ -282,7 +285,28 @@ def main():
             warns.append(f"{name}  背景が画像/グラデーションのため未判定: {u['el']}「{u['text']}」。目で確認する")
         if len(desktop["unknown"]) > 5:
             warns.append(f"{name}  ほか {len(desktop['unknown']) - 5} 件未判定")
+    return errors, warns
 
+
+def main():
+    force_utf8()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("files", nargs="+")
+    ap.add_argument("--width", default="360", help="はみ出しを調べる幅。カンマ区切りで複数可(例: 360,768)。既定 360")
+    ap.add_argument("--desktop-width", type=int, default=1280, help="コントラストを調べる幅。既定 1280")
+    ap.add_argument("--browser", help="Chrome / Edge / Chromium の実行ファイル")
+    ap.add_argument("--timeout", type=int, default=60, help="1回の描画の制限時間(秒)")
+    ap.add_argument("--retries", type=int, default=3, help="結果が取れないときに試す回数。既定 3")
+    args = ap.parse_args()
+
+    browser = find_browser(args.browser)
+    if not browser:
+        print("Chrome / Edge / Chromium が見つかりません。--browser か環境変数 CHROME_PATH で指定してください。", file=sys.stderr)
+        sys.exit(2)
+
+    errors, warns = run_checks(
+        args.files, browser, parse_widths(args.width), args.desktop_width, args.timeout, args.retries
+    )
     for e in errors:
         print(f"ERROR  {e}")
     for w in warns:

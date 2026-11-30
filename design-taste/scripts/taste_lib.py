@@ -103,18 +103,130 @@ def parse_simple_yaml(text: str) -> dict:
     return root
 
 
-def load_profile(path: str | Path) -> dict:
-    text = Path(path).read_text(encoding="utf-8")
-    m = re.match(r"^---\s*\n(.*?)\n---\s*\n", text, re.S)
-    if not m:
-        raise ValueError(f"{path}: 先頭に --- で囲んだ設定ブロックがありません")
-    block = m.group(1)
+_KEY_RE = re.compile(r"""^("[^"]*"|'[^']*'|[^:"'][^:]*?)\s*:(?:\s+(.*))?$""")
+
+
+def _yaml_lines(text: str):
+    out = []
+    for raw in text.splitlines():
+        line = _strip_comment(raw.replace("\t", "  "))
+        if line.strip():
+            out.append([len(line) - len(line.lstrip()), line.strip()])
+    return out
+
+
+def _tree_scalar(text: str):
+    text = text.strip()
+    # 引用符なしの {colors.primary}(DESIGN.md のトークン参照)は文字列として扱う
+    if re.fullmatch(r"\{[\w.-]+\}", text):
+        return text
+    return _scalar(text)
+
+
+def _parse_block(lines, i: int, indent: int):
+    if lines[i][1] == "-" or lines[i][1].startswith("- "):
+        items = []
+        while i < len(lines) and lines[i][0] == indent and (lines[i][1] == "-" or lines[i][1].startswith("- ")):
+            item = lines[i][1][1:].strip()
+            if not item:
+                i += 1
+                if i < len(lines) and lines[i][0] > indent:
+                    value, i = _parse_block(lines, i, lines[i][0])
+                    items.append(value)
+                else:
+                    items.append(None)
+            elif _KEY_RE.match(item) and not item.startswith(("'", '"', "[", "{")):
+                # "- key: value" で始まる、マップを要素に持つリスト
+                lines[i] = [indent + 2, item]
+                value, i = _parse_block(lines, i, indent + 2)
+                items.append(value)
+            else:
+                items.append(_tree_scalar(item))
+                i += 1
+        return items, i
+    result: dict = {}
+    while i < len(lines) and lines[i][0] == indent and not lines[i][1].startswith("- "):
+        m = _KEY_RE.match(lines[i][1])
+        if not m:
+            i += 1
+            continue
+        key = m.group(1).strip().strip("\"'")
+        value = m.group(2)
+        i += 1
+        if value is not None and value.strip():
+            result[key] = _tree_scalar(value)
+        elif i < len(lines) and (lines[i][0] > indent or (lines[i][0] == indent and lines[i][1].startswith("- "))):
+            result[key], i = _parse_block(lines, i, lines[i][0])
+        else:
+            result[key] = None
+    return result, i
+
+
+def parse_yaml_tree(text: str) -> dict:
+    """入れ子のマップ・リスト・インラインリストに対応した、最小限の YAML 解析。
+
+    PyYAML が入っていればそちらを使う。DESIGN.md の typography / components のような2段以上の入れ子も読める。
+    """
     try:
         import yaml  # type: ignore
 
-        data = yaml.safe_load(block) or {}
+        data = yaml.safe_load(text)
+        return data if isinstance(data, dict) else {}
     except ImportError:
-        data = parse_simple_yaml(block)
+        pass
+    lines = _yaml_lines(text)
+    if not lines:
+        return {}
+    data, _ = _parse_block(lines, 0, lines[0][0])
+    return data if isinstance(data, dict) else {}
+
+
+def force_utf8() -> None:
+    """標準出力と標準エラーを UTF-8 にする。
+
+    Windows の日本語環境では既定が cp932 になり、日本語の出力を UTF-8 として読む側(テストやフック)で文字化けや
+    デコードエラーになるため、各スクリプトの最初に呼ぶ。
+    """
+    import sys
+
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+        except (AttributeError, ValueError):
+            pass
+
+
+def is_design_md(path: str | Path, text: str | None = None) -> bool:
+    """Google の DESIGN.md 形式かどうか。ファイル名か、中身(axes がなく typography / rounded / components がある)で判定。"""
+    path = Path(path)
+    if path.name.lower() == "design.md":
+        return True
+    text = text if text is not None else path.read_text(encoding="utf-8")
+    m = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.S)
+    if not m:
+        return bool(re.search(r"^```ya?ml\s*$", text, re.M))
+    head = m.group(1)
+    has = lambda key: re.search(rf"^{key}\s*:", head, re.M) is not None  # noqa: E731
+    return not has("axes") and any(has(k) for k in ("typography", "rounded", "components"))
+
+
+def load_profile(path: str | Path) -> dict:
+    text = Path(path).read_text(encoding="utf-8")
+    if is_design_md(path, text):
+        # DESIGN.md はその場で Taste Profile の形に変換して使う(ファイルは書き換えない)
+        from design_md import design_to_profile, read_design_md
+
+        tokens, body = read_design_md(text)
+        data, _body, _notes = design_to_profile(tokens, body)
+        return _normalize(data)
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n", text, re.S)
+    if not m:
+        raise ValueError(f"{path}: 先頭に --- で囲んだ設定ブロックがありません")
+    data = parse_yaml_tree(m.group(1))
+    return _normalize(data)
+
+
+def _normalize(data: dict) -> dict:
     for key in ("colors", "fonts", "axes", "axes_range"):
         if not isinstance(data.get(key), dict):
             data[key] = {}
@@ -122,6 +234,32 @@ def load_profile(path: str | Path) -> dict:
         if not isinstance(data.get(key), list):
             data[key] = []
     return data
+
+
+PROFILE_REL = Path(".design-taste") / "profile.md"
+
+
+def find_project_profile(start: str | Path) -> Path | None:
+    """そのプロジェクトのプロファイルを1つだけ返す。プロジェクト同士、また個人のファイルとは混ぜない。
+
+    作業中のフォルダから上にたどり、いちばん近いフォルダの
+    1. .design-taste/profile.md
+    2. なければ DESIGN.md
+    を返す。.git のあるフォルダ(リポジトリのルート)より上と、ホームフォルダには出ない(~/.design-taste/ は読まない)。
+    """
+    p = Path(start).resolve()
+    if p.is_file() or not p.exists():
+        p = p.parent
+    home = Path.home().resolve()
+    for d in [p, *p.parents]:
+        if d == home or d == d.parent:
+            return None
+        for cand in (d / PROFILE_REL, d / "DESIGN.md"):
+            if cand.is_file():
+                return cand
+        if (d / ".git").exists():
+            return None  # リポジトリの外には出ない
+    return None
 
 
 def merge_profiles(*profiles: dict) -> dict:

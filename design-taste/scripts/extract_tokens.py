@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from taste_lib import (  # noqa: E402
+    force_utf8,
     COLOR_RE,
     GENERIC_FONTS,
     IGNORED_COLOR_WORDS,
@@ -132,6 +133,7 @@ def print_summary(result):
 
 
 def main():
+    force_utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="+", help="CSS / HTML ファイル、またはフォルダ")
     ap.add_argument("--out", help="結果を JSON で保存するパス")
