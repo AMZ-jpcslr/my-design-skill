@@ -90,6 +90,17 @@ class RoundTripTest(unittest.TestCase):
             self.assertEqual(again["colors"], taste_lib.load_profile(PROFILE)["colors"])
             self.assertIn("藍。本の帯の色から", p.read_text(encoding="utf-8"))  # 色の意味のコメントも戻る
 
+    def test_screens_survive_round_trip(self):
+        text = PROFILE.read_text(encoding="utf-8").replace(
+            "shadows: none", 'shadows: none\nscreens:\n  contact:\n    match: ["contact.html"]\n    axes:\n      ornament: 1\n    allow_patterns: ["linear-gradient"]', 1)
+        data, parts, _ = design_md.design_to_profile(*design_md.read_design_md(design_md.profile_to_design(text)))
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "profile.md"
+            p.write_text(design_md.profile_markdown(data, parts, "DESIGN.md"), encoding="utf-8")
+            screens = taste_lib.load_profile(p)["screens"]
+        self.assertEqual(screens, {"contact": {"match": ["contact.html"], "axes": {"ornament": 1},
+                                               "allow_patterns": ["linear-gradient"]}})
+
 
 class ForeignDesignMdTest(unittest.TestCase):
     """他のツールが書いた DESIGN.md を取り込めること。"""

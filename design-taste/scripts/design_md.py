@@ -256,6 +256,7 @@ def profile_to_design(text: str) -> str:
         "fallback_fonts": prof.get("fallback_fonts") or [],
         "shadows": prof.get("shadows") or "",
         "banned_patterns": prof.get("banned_patterns") or [],
+        "screens": prof.get("screens") or {},
     }
 
     out = ["---", "version: alpha", f"name: {_q(name)}", f"description: {_q(description)}"]
@@ -403,6 +404,7 @@ def design_to_profile(tokens: dict, body: str):
         "spacing": [int(s) if float(s).is_integer() else s for s in spacing],
         "shadows": meta.get("shadows") or "",
         "banned_patterns": meta.get("banned_patterns") or [],
+        "screens": meta.get("screens") or {},
     }
 
     # 本文: DESIGN.md の節をプロファイルの節に振り分ける
@@ -468,6 +470,19 @@ def profile_markdown(data: dict, parts: dict, source: str) -> str:
     out.append(f"spacing: {ylist(data['spacing'])}")
     out.append(f"shadows: {_q(data['shadows']) if data['shadows'] else 'none'}")
     out.append(f"banned_patterns: {ylist(data['banned_patterns'])}")
+    screens = data.get("screens") or {}
+    if screens:
+        out.append("screens:")
+        for name, cfg in screens.items():
+            out.append(f"  {name}:")
+            for k, v in (cfg or {}).items():
+                if isinstance(v, dict):
+                    out.append(f"    {k}:")
+                    out += [f"      {kk}: {_q(vv) if isinstance(vv, str) else vv}" for kk, vv in v.items()]
+                elif isinstance(v, list):
+                    out.append(f"    {k}: {ylist(v)}")
+                else:
+                    out.append(f"    {k}: {_q(v) if isinstance(v, str) else v}")
     out += ["---", "", f"# Taste Profile: {data['name']}", "", f"<!-- {source} から取り込み -->", ""]
     for title, key in (
         ("らしさ", "character"),

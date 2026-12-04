@@ -6,6 +6,8 @@ PyYAML が入っていればそちらを使う。
 from __future__ import annotations
 
 import math
+import copy
+import fnmatch
 import re
 from pathlib import Path
 
@@ -260,6 +262,63 @@ def find_project_profile(start: str | Path) -> Path | None:
         if (d / ".git").exists():
             return None  # リポジトリの外には出ない
     return None
+
+
+def project_root_of(profile_path: str | Path) -> Path:
+    """プロファイルが属するフォルダ(.design-taste/profile.md なら その親の親、DESIGN.md なら その親)。"""
+    p = Path(profile_path).resolve()
+    return p.parent.parent if p.parent.name == ".design-taste" else p.parent
+
+
+def screen_for(profile: dict, profile_path: str | Path | None, page: str | Path):
+    """page が当てはまる「画面ごとの使い分け」を (名前, 設定) で返す。なければ (None, None)。
+
+    プロファイルの screens は {名前: {match: [glob, ...], axes: {...}, colors: {...}, fonts: {...},
+    radius: [...], banned_patterns: [...], allow_patterns: [...], note: "..."}}。
+    match はプロファイルのフォルダからの相対パスの glob(例: "works/*.html", "contact.html")。最初に当たったものを使う。
+    """
+    screens = profile.get("screens")
+    if not isinstance(screens, dict) or profile_path is None:
+        return None, None
+    root = project_root_of(profile_path)
+    try:
+        rel = Path(page).resolve().relative_to(root).as_posix()
+    except ValueError:
+        rel = Path(page).name
+    # gate.py が比較用に書き出す修正前の一時ファイル(.dt-before-<名前>)も、元のファイルとして扱う
+    rel = re.sub(r"(^|/)\.dt-before-", r"\1", rel)
+    for name, cfg in screens.items():
+        if not isinstance(cfg, dict):
+            continue
+        pats = cfg.get("match") or []
+        if isinstance(pats, str):
+            pats = [pats]
+        if any(fnmatch.fnmatch(rel, str(pat)) or fnmatch.fnmatch(Path(rel).name, str(pat)) for pat in pats):
+            return name, cfg
+    return None, None
+
+
+def profile_for_page(profile: dict, profile_path: str | Path | None, page: str | Path) -> dict:
+    """全体ルールに、その画面の使い分けを足したプロファイルを返す(元の dict は変えない)。
+
+    同じ1枚のプロファイルの中の節なので、別のプロファイルを重ねることにはならない。
+    足せるのは軸の値・色・書体・角丸・禁止パターンの追加と、allow_patterns による禁止パターンの解除。
+    """
+    name, cfg = screen_for(profile, profile_path, page)
+    if not name:
+        return profile
+    out = copy.deepcopy(profile)
+    out["_screen"] = name
+    for key in ("axes", "colors", "fonts"):
+        if isinstance(cfg.get(key), dict):
+            out.setdefault(key, {}).update(cfg[key])
+    for key in ("radius", "banned_patterns"):
+        if isinstance(cfg.get(key), list):
+            out[key] = list(dict.fromkeys(list(out.get(key) or []) + cfg[key]))
+    allow = cfg.get("allow_patterns") or []
+    if allow:
+        out["banned_patterns"] = [b for b in out.get("banned_patterns") or [] if b not in allow]
+    return out
 
 
 def merge_profiles(*profiles: dict) -> dict:
